@@ -586,7 +586,7 @@ Copy these two documents into the repository as README.md and PHASE-BY-PHASE-PRO
 
 ### 10.1 Prerequisites
 
-Git, Docker with Compose, Python and Node versions locked in Phase 1, package managers matching lockfiles, a supported PostgreSQL+pgvector image, and optional LLM credentials stored in local env/secrets. Include a deterministic synthetic fixture provider and local dev identity fixture that is blocked in hosted modes. Local integration tests must run without paid cloud accounts.
+Git, Docker with Compose, Python 3.14.7, uv 0.14.0, Node.js 24.21.0, npm, and a supported PostgreSQL+pgvector image. LLM credentials are not required for Phase 1. Local integration tests must run without paid cloud accounts.
 
 ### 10.2 Target developer commands
 
@@ -621,7 +621,7 @@ make smoke
 | make smoke | Verify API, UI and representative end-to-end flow |
 | make logs | Redacted service logs |
 
-### 10.4 Phase 1 foundation quick start
+### Phase 1 foundation quick start
 
 The local foundation targets Python 3.14.7, uv 0.14.0, Node.js 24.21.0 and npm. Install those runtimes first. From PowerShell, create local-only environment settings and install locked dependencies:
 

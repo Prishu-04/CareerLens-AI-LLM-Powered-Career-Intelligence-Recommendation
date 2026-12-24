@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
 
     @model_validator(mode="after")
-    def reject_unsafe_production_settings(self) -> "Settings":
+    def reject_unsafe_production_settings(self) -> Settings:
         if self.app_env == "production":
             if self.local_dev_identity_enabled:
                 raise ValueError("Local development identity is forbidden in production")

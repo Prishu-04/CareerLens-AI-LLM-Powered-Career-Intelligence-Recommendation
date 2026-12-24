@@ -29,8 +29,8 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 
 | Area | Phase 0 decision / assumption | Verification before implementation |
 |---|---|---|
-| Python | CPython 3.14.7; `uv` 0.14.0; Ruff + mypy + pytest | Pinned in `.python-version`, `backend/pyproject.toml`, lockfile and CI; see ADR-0005. Verify Windows/Linux wheels and container build |
-| Web | Node.js 24.21.0; npm and `package-lock.json`; strict TypeScript Next.js/React | Pinned in `.nvmrc`, frontend engine, lockfile, CI and images; see ADR-0005 |
+| Python | CPython 3.14.7; `uv` 0.14.0; Ruff + mypy + pytest | Pinned in `.python-version`, `backend/pyproject.toml`, lockfile and CI; see ADR-0005. Local lock/sync is verified; Docker image build remains blocked by daemon |
+| Web | Node.js 24.21.0; npm and `package-lock.json`; strict TypeScript Next.js/React | Pinned in `.nvmrc`, frontend engine, lockfile, CI and images; npm install/typecheck/lint verified; see ADR-0005 |
 | Backend | FastAPI, Pydantic, SQLAlchemy 2, Alembic; generated OpenAPI client types | Confirm compatible versions; pin dependencies and image digests/tags in Phase 1 |
 | Data | PostgreSQL with pgvector; Alembic migrations; Redis optional/supporting only | Confirm selected PostgreSQL image, extension, host support and vector dimension before migrations |
 | Document storage | Local private volume adapter for local mode; S3 adapter for hosted mode | Validate retention/deletion behavior and provider/SDK licensing |
@@ -40,7 +40,7 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 | Ranking | Reproducible TF-IDF baseline first; semantic and hybrid candidate; learned ranker only with sufficient independent labels | Freeze grouped split and validate on development data; no claim of learned ranking absent evidence |
 | Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Terraform absent and Docker daemon unavailable. Hosted/provider choice, region, budget and approval are blockers before resource creation |
 
-Runtime and direct dependency versions are pinned for Phase 1; lock generation/install checks and supported-platform compatibility must be recorded in the Phase 1 report. Container tags are exact-version tags, though registry digests have not been captured. No cloud resources are created.
+Runtime and direct dependency versions are pinned for Phase 1; Windows lock/install and code checks are being verified. Container tags are exact-version tags, though registry digests have not been captured. No cloud resources are created.
 
 ## Module, route, use-case, port and evidence map
 

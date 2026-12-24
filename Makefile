@@ -1,6 +1,7 @@
 .PHONY: setup up down logs lint test smoke
 
 setup:
+	python scripts/check_environment.py
 	python -m uv sync --project backend --locked --all-groups
 	npm ci --prefix frontend
 

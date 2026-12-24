@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 
 import pytest
-from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 
 from careerlens.application.dto.health import ReadinessResult
 from careerlens.application.use_cases.check_readiness import CheckReadiness
@@ -26,15 +26,15 @@ async def test_cache_is_optional_for_readiness() -> None:
     assert result == ReadinessResult(ready=True, checks={"database": True, "cache": False})
 
 
-def test_health_routes_return_request_ids_and_sanitized_readiness() -> None:
+async def test_health_routes_return_request_ids_and_sanitized_readiness() -> None:
     app = build_app(
         Settings(_env_file=None, app_env="test"),
         FakeReadiness({"database": True, "cache": False}),
     )
 
-    with TestClient(app) as client:
-        live = client.get("/health/live", headers={"x-request-id": "phase1-test-01"})
-        ready = client.get("/health/ready")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        live = await client.get("/health/live", headers={"x-request-id": "phase1-test-01"})
+        ready = await client.get("/health/ready")
 
     assert live.status_code == 200
     assert live.json()["request_id"] == "phase1-test-01"
@@ -45,10 +45,10 @@ def test_health_routes_return_request_ids_and_sanitized_readiness() -> None:
     assert "error" not in str(ready.json()).lower()
 
 
-def test_readiness_fails_when_authoritative_database_is_unavailable() -> None:
+async def test_readiness_fails_when_authoritative_database_is_unavailable() -> None:
     app = build_app(Settings(_env_file=None, app_env="test"), FakeReadiness({"database": False}))
-    with TestClient(app) as client:
-        response = client.get("/health/ready")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/health/ready")
 
     assert response.status_code == 503
     assert response.json()["status"] == "not_ready"
@@ -69,10 +69,10 @@ def test_production_rejects_development_identity_and_weak_defaults() -> None:
         Settings(_env_file=None, app_env="production", session_secret="s" * 40)
 
 
-def test_unknown_route_uses_uniform_error_envelope() -> None:
+async def test_unknown_route_uses_uniform_error_envelope() -> None:
     app = build_app(Settings(_env_file=None, app_env="test"), FakeReadiness({}))
-    with TestClient(app) as client:
-        response = client.get("/not-a-route")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/not-a-route")
 
     assert response.status_code == 404
     assert set(response.json()) == {"code", "message", "request_id", "details"}
