@@ -1,0 +1,111 @@
+name: careerlens
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-careerlens}
+      POSTGRES_USER: ${POSTGRES_USER:-careerlens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set a local-only password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-careerlens} -d ${POSTGRES_DB:-careerlens}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [internal]
+
+  redis:
+    image: redis:7.4.2-alpine3.21
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [internal]
+
+  api:
+    build:
+      context: backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-careerlens}:${POSTGRES_PASSWORD:?Copy .env.example to .env and set a local-only password}@postgres:5432/${POSTGRES_DB:-careerlens}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_DEV_IDENTITY_ENABLED: ${LOCAL_DEV_IDENTITY_ENABLED:-false}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks: [internal]
+
+  worker:
+    build:
+      context: backend
+      dockerfile: Dockerfile
+    command: ["uv", "run", "--frozen", "python", "-m", "careerlens.worker"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-careerlens}:${POSTGRES_PASSWORD:?Copy .env.example to .env and set a local-only password}@postgres:5432/${POSTGRES_DB:-careerlens}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_DEV_IDENTITY_ENABLED: ${LOCAL_DEV_IDENTITY_ENABLED:-false}
+    restart: "no"
+    networks: [internal]
+
+  web:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    environment:
+      CAREERLENS_API_INTERNAL_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    networks: [internal]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.22.0
+    profiles: ["mlflow"]
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow/mlflow.db
+      - --artifacts-destination
+      - /mlflow/artifacts
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    networks: [internal]
+
+volumes:
+  postgres_data:
+  mlflow_data:
+
+networks:
+  internal:
+    driver: bridge
