@@ -15,6 +15,7 @@ from careerlens.config import Settings
 from careerlens.domain.core import Actor, Job, LoginFlow, ReplayConflict, Role
 
 from ..schemas.health import ErrorEnvelope
+from .companies import company_routes
 from .ranking import ranking_routes
 from .resume import resume_routes
 
@@ -173,4 +174,6 @@ def routes(
         resume_routes(workspace, reader, mutation, settings.app_env == "production")
     )
     router.include_router(ranking_routes(recommendations, reader, mutation))
+    if hasattr(tx, "engine"):
+        router.include_router(company_routes(tx.engine, reader, mutation))
     return router
