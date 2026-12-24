@@ -54,7 +54,7 @@ def engine():
 def test_seed_vector_search_and_quarantine(engine):
     with engine.connect() as db:
         rows = generate()
-        profile_count = db.scalar(text('SELECT count(*) FROM profiles'))
+        profile_count = db.scalar(text("SELECT count(*) FROM profiles"))
         seed(db, rows)
         assert seed(db, rows) == 0
         assert db.scalar(text("SELECT count(*) FROM roles")) == 300

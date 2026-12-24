@@ -1,8 +1,8 @@
 """Owner-scoped SQLAlchemy transactions for private profile and source records."""
 
+import json
 from hashlib import sha256
 from uuid import UUID, uuid4
-import json
 
 from sqlalchemy import Connection, Engine, text
 
@@ -20,7 +20,8 @@ from careerlens.domain.resume import (
     Suggestion,
     Upload,
 )
-from .parser import parse, PARSER
+
+from .parser import PARSER, parse
 from .queue import job
 
 
@@ -82,14 +83,25 @@ def snapshot(db: Connection, owner: UUID) -> ProfileView:
         db.execute(
             text("""SELECT DISTINCT c.normalized_value FROM profile_claims c
         JOIN uploads u ON u.id=c.upload_id AND u.owner_id=c.owner_id
-        WHERE c.owner_id=:o AND c.confirmed AND c.excerpt IS NOT NULL
+        WHERE c.owner_id=:o AND c.confirmed AND c.kind='skill' AND c.excerpt IS NOT NULL
         AND u.retain_until>now() ORDER BY c.normalized_value"""),
             dict(o=owner),
         ).scalars()
     )
     if any(reports.get(s) == "missing" for s in confirmed):
         raise ResumeError("conflicting_skill_state", 409)
-    return ProfileView(profile.version, profile.preferences, reports, confirmed)
+    sections: dict[str, list[str]] = {}
+    for row in db.execute(
+        text("""SELECT c.kind,c.excerpt FROM profile_claims c
+        JOIN uploads u ON u.id=c.upload_id AND u.owner_id=c.owner_id
+        WHERE c.owner_id=:o AND c.confirmed AND c.kind<>'skill' AND c.excerpt IS NOT NULL
+        AND u.retain_until>now() ORDER BY u.created_at,c.page,c.start_offset"""),
+        dict(o=owner),
+    ):
+        sections.setdefault(row.kind, []).append(row.excerpt)
+    return ProfileView(
+        profile.version, profile.preferences, reports, confirmed, confirmed_sections=sections
+    )
 
 
 def lookup(db: Connection, owner: UUID, uid: UUID) -> Upload:
@@ -175,7 +187,7 @@ class SqlWorkspace:
         stored = None
         try:
             with self.engine.begin() as db:
-                db.execute(text("SELECT id FROM users WHERE id=:o FOR UPDATE"), args)
+                db.execute(text("SELECT id FROM users WHERE id=:o FOR NO KEY UPDATE"), args)
                 previous = db.execute(
                     text("""SELECT * FROM uploads WHERE owner_id=:o AND idem=:k"""), args
                 ).first()
@@ -257,8 +269,11 @@ class SqlWorkspace:
                     uid,
                     Suggestion(
                         Evidence(r.page, r.start_offset, r.end_offset, r.excerpt),
-                        Skill(r.skill_id, r.normalized_value, r.taxonomy_version),
+                        Skill(r.skill_id, r.normalized_value, r.taxonomy_version)
+                        if r.skill_id
+                        else None,
                         r.extractor_version,
+                        r.kind,
                     ),
                     "confirmed" if r.confirmed else "rejected" if r.rejected else "pending",
                 )
@@ -270,8 +285,26 @@ class SqlWorkspace:
             key = purge(db, actor.id, uid)
         return remove_object(self.engine, self.objects, key)
 
+    def clear(self, actor: Actor, version: int) -> bool:
+        with self.engine.begin() as db:
+            params = dict(o=actor.id)
+            db.execute(text("SELECT id FROM users WHERE id=:o FOR NO KEY UPDATE"), params)
+            uploads = db.execute(
+                text("""SELECT id FROM uploads WHERE owner_id=:o
+                ORDER BY retain_until FOR UPDATE"""),
+                params,
+            ).all()
+            pid = profile_id(db, actor.id)
+            bump(db, actor.id, version)
+            keys = [purge(db, actor.id, row.id, clearing=True) for row in uploads]
+            db.execute(text("DELETE FROM profile_claims WHERE owner_id=:o"), params)
+            db.execute(text("DELETE FROM reported_skills WHERE profile_id=:p"), dict(p=pid))
+            # Keep only an empty version marker so stale edits cannot restore cleared data.
+            db.execute(text("UPDATE profiles SET preferences='{}' WHERE id=:p"), dict(p=pid))
+        return all([remove_object(self.engine, self.objects, key) for key in keys])
 
-def purge(db: Connection, owner: UUID, uid: UUID) -> UUID:
+
+def purge(db: Connection, owner: UUID, uid: UUID, *, clearing: bool = False) -> UUID:
     args = dict(o=owner, id=uid)
     key = db.scalar(
         text("SELECT object_key FROM uploads WHERE owner_id=:o AND id=:id FOR UPDATE"), args
@@ -288,7 +321,7 @@ def purge(db: Connection, owner: UUID, uid: UUID) -> UUID:
         .scalars()
         .all()
     )
-    if any(flags):
+    if any(flags) and not clearing:
         bump(db, owner)
     db.execute(
         text("INSERT INTO pending_object_deletes(object_key,owner_id) VALUES(:k,:o)"),

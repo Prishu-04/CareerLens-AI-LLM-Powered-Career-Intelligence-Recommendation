@@ -2,7 +2,7 @@ import re
 
 from careerlens.application.ports.resume import Extractor
 from careerlens.domain.core import Failure
-from careerlens.domain.resume import Evidence, ExtractionError, Skill, Suggestion
+from careerlens.domain.resume import Evidence, ExtractionError, Kind, Skill, Suggestion
 
 
 class Dictionary:
@@ -34,7 +34,7 @@ def extract(
     matches: dict[Evidence, Skill] = {}
     for number, source in enumerate(pages, 1):
         safe = re.sub(
-            r"\S*@\S+|(?:https?://|www\.)\S+", lambda m: " " * len(m[0]), source, flags=re.I
+            r"(?<!\S)\S*@\S+|(?:https?://|www\.)\S+", lambda m: " " * len(m[0]), source, flags=re.I
         )
         for match in pattern.finditer(safe):
             quote = source[match.start() : match.end()]
@@ -52,4 +52,22 @@ def extract(
         if e not in matches or pages[e.page - 1][e.start : e.end] != e.quote:
             raise ExtractionError(Failure.OUTPUT)
         result.append(Suggestion(e, matches.pop(e), strategy.version))
+    # Section lines are local only, even when skill selection is delegated.
+    headings: dict[str, Kind] = {
+        "project": "project",
+        "experience": "experience",
+        "education": "education",
+    }
+    for page, source in enumerate(pages, 1):
+        for line in re.finditer(
+            r"^[ \t]*(project|experience|education):[ \t]*([^\r\n]{1,500})\r?$", source, re.M | re.I
+        ):
+            value = line[2].rstrip()
+            if not value:
+                continue
+            start = line.start(2)
+            evidence = Evidence(page, start, start + len(value), source[start : start + len(value)])
+            result.append(Suggestion(evidence, None, "section-lines-v1", headings[line[1].lower()]))
+            if len(result) > 500:
+                raise ExtractionError(Failure.SOURCE)
     return result

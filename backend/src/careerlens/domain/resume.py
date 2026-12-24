@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -8,6 +8,7 @@ from careerlens.domain.core import Failure
 type Mode = Literal["dictionary", "llm"]
 type Report = Literal["self_reported", "missing", "unknown"]
 type Decision = Literal["confirmed", "pending", "rejected"]
+type Kind = Literal["skill", "project", "experience", "education"]
 
 
 class ResumeError(Exception):
@@ -52,8 +53,9 @@ class Skill:
 @dataclass(frozen=True)
 class Suggestion:
     evidence: Evidence
-    skill: Skill
+    skill: Skill | None
     extractor_version: str
+    kind: Kind = "skill"
 
 
 @dataclass(frozen=True)
@@ -72,3 +74,4 @@ class ProfileView:
     confirmed_skills: list[str]
     unreported: Literal["unknown"] = "unknown"
     synthetic: bool = False
+    confirmed_sections: dict[str, list[str]] = field(default_factory=dict)

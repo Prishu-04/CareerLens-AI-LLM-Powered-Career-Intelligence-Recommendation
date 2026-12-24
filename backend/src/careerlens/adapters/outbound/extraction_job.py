@@ -9,6 +9,7 @@ from careerlens.application.ports.resume import Extractor
 from careerlens.application.use_cases.extract import extract
 from careerlens.domain.core import Failure, Lease
 from careerlens.domain.resume import ExtractionError, ResumeError
+
 from .parser import PARSER, parse
 from .queue import JobRepository
 from .workspace import digest, profile_id, taxonomy
@@ -50,17 +51,18 @@ def publish(
             db.execute(
                 text("""INSERT INTO profile_claims(id,profile_id,owner_id,upload_id,kind,
                 normalized_value,skill_id,start_offset,end_offset,page,excerpt,extractor_version,
-                taxonomy_version) VALUES(gen_random_uuid(),:p,:o,:u,'skill',:name,:skill,:start,
+                taxonomy_version) VALUES(gen_random_uuid(),:p,:o,:u,:kind,:name,:skill,:start,
                 :end,:page,:quote,:model,:taxonomy)"""),
                 [
                     dict(
                         p=pid,
                         o=row.owner_id,
                         u=row.id,
-                        name=s.skill.name,
-                        skill=s.skill.id,
+                        kind=s.kind,
+                        name=s.skill.name if s.skill else s.evidence.quote,
+                        skill=s.skill.id if s.skill else None,
                         model=s.extractor_version,
-                        taxonomy=s.skill.version,
+                        taxonomy=s.skill.version if s.skill else None,
                         **vars(s.evidence),
                     )
                     for s in suggestions

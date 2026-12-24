@@ -16,7 +16,8 @@ def upgrade() -> None:
       object_key uuid PRIMARY KEY, owner_id uuid NOT NULL, queued_at timestamptz DEFAULT now());
     CREATE TABLE reported_skills (
       profile_id uuid REFERENCES profiles ON DELETE CASCADE, skill_id text REFERENCES skills,
-      state text NOT NULL CHECK(state IN ('self_reported','missing')), PRIMARY KEY(profile_id,skill_id));
+      state text NOT NULL CHECK(state IN ('self_reported','missing')),
+      PRIMARY KEY(profile_id,skill_id));
     ALTER TABLE jobs DROP CONSTRAINT jobs_kind_check, DROP CONSTRAINT jobs_failure_check,
       ADD COLUMN upload_id uuid, ADD COLUMN extractor text, ADD COLUMN consent_at timestamptz,
       ADD CONSTRAINT jobs_kind_check CHECK(kind IN ('test','delete_account','extract')),
@@ -30,7 +31,8 @@ def upgrade() -> None:
     ALTER TABLE profile_claims ADD COLUMN excerpt text, ADD COLUMN extractor_version text,
       ADD COLUMN taxonomy_version text, ADD COLUMN rejected boolean NOT NULL DEFAULT false,
       ADD CHECK(NOT (confirmed AND rejected)),
-      ADD CHECK(excerpt IS NULL OR (char_length(excerpt)=end_offset-start_offset AND page IS NOT NULL
+      ADD CHECK(excerpt IS NULL OR (char_length(excerpt)=end_offset-start_offset
+        AND page IS NOT NULL
         AND upload_id IS NOT NULL AND skill_id IS NOT NULL AND extractor_version IS NOT NULL
         AND taxonomy_version IS NOT NULL));
     CREATE UNIQUE INDEX claim_evidence ON profile_claims(upload_id,page,start_offset,end_offset);

@@ -1,8 +1,9 @@
 """Opt-in OpenAI-compatible structured selection, without raw resume context."""
 
-from dataclasses import asdict
 import json
+from dataclasses import asdict
 from time import monotonic
+
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 

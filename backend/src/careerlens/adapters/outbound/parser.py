@@ -2,10 +2,10 @@ import json
 import os
 import subprocess
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
-from importlib.metadata import version
 
 from careerlens.domain.resume import ResumeError
 

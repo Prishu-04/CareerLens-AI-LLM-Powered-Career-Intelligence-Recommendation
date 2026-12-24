@@ -2,7 +2,7 @@ from typing import Protocol
 from uuid import UUID
 
 from careerlens.domain.core import Actor, Job
-from careerlens.domain.resume import Evidence, Mode, ProfileView, Review, Upload, Report, Decision
+from careerlens.domain.resume import Decision, Evidence, Mode, ProfileView, Report, Review, Upload
 
 
 class Extractor(Protocol):
@@ -22,3 +22,4 @@ class Workspace(Protocol):
     def enqueue(self, actor: Actor, uid: UUID, key: str, mode: Mode, consent: bool) -> Job: ...
     def claims(self, actor: Actor, uid: UUID) -> list[Review]: ...
     def delete(self, actor: Actor, uid: UUID) -> bool: ...
+    def clear(self, actor: Actor, version: int) -> bool: ...

@@ -93,7 +93,7 @@ def create_app(
         ]
         return error_response(
             request,
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             "validation_error",
             "Request validation failed.",
             {"issues": issues},

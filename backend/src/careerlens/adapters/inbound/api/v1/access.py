@@ -10,11 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from careerlens.application.ports.core import Identity, Transactions
 from careerlens.application.ports.resume import Workspace
-from .resume import resume_routes
 from careerlens.config import Settings
 from careerlens.domain.core import Actor, Job, LoginFlow, ReplayConflict, Role
 
 from ..schemas.health import ErrorEnvelope
+from .resume import resume_routes
 
 
 class SessionView(BaseModel):

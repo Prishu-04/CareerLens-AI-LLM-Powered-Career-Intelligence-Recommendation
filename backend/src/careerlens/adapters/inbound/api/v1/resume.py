@@ -1,4 +1,4 @@
-from collections.abc import Callable, AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -6,18 +6,18 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
-from starlette.formparsers import MultiPartParser, MultiPartException
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from careerlens.application.ports.resume import Workspace
 from careerlens.domain.core import Actor, Job
 from careerlens.domain.resume import (
     Decision,
-    Report,
     Mode,
     ProfileView,
+    Report,
+    ResumeError,
     Review,
     Upload,
-    ResumeError,
 )
 
 Key = Annotated[str, Header(pattern=r"^[A-Za-z0-9._-]{1,100}$")]
@@ -132,6 +132,12 @@ def resume_routes(
     def review(actor: Write, body: Changes) -> ProfileView:
         return workspace.review(actor, body.version, body.decisions)
 
+    @router.delete(
+        "/profile", status_code=204, responses={202: {"description": "Object purge queued"}}
+    )
+    def clear(actor: Write, version: int, confirm: Literal["clear-resume-data"]) -> Response:
+        return Response(status_code=204 if workspace.clear(actor, version) else 202)
+
     @router.post(
         "/uploads",
         status_code=201,
@@ -151,7 +157,7 @@ def resume_routes(
     def extract(
         actor: Write, uid: UUID, idempotency_key: Key, body: Extraction | None = None
     ) -> Job:
-        body=body or Extraction()
+        body = body or Extraction()
         return workspace.enqueue(actor, uid, idempotency_key, body.mode, body.consent)
 
     @router.get("/uploads/{uid}/claims")

@@ -16,7 +16,7 @@ def reject(code: str) -> None:
 
 def read_pdf(raw: bytes) -> list[str]:
     from pypdf import PdfReader
-    from pypdf.generic import DictionaryObject, ArrayObject, IndirectObject, NameObject
+    from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
 
     if not raw.startswith(b"%PDF-"):
         reject("signature_mismatch")

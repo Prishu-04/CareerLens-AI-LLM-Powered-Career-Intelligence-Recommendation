@@ -20,7 +20,13 @@ class LocalObjects:
         path = self._path(owner, key)
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with path.open("xb") as output:
-            output.write(data)
+            try:
+                output.write(data)
+                output.flush()
+            except OSError:
+                output.close()
+                path.unlink(missing_ok=True)
+                raise
         return key
 
     def read(self, owner: UUID, key: UUID) -> bytes:
