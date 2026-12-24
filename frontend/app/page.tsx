@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getReadiness, type ReadinessResponse } from "@/lib/api/client";
 
 type LoadState = "checking" | "available" | "unavailable";
@@ -28,10 +29,10 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="CareerLens AI home">
+        <Link className="brand" href="/" aria-label="CareerLens AI home">
           <span className="brand-mark" aria-hidden="true">C</span>
           <span>CareerLens <span className="brand-ai">AI</span></span>
-        </a>
+        </Link>
         <span className="phase-tag">Foundation phase</span>
       </header>
 

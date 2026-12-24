@@ -2,7 +2,7 @@
 ## LLM-Powered Career Intelligence & Recommendation Platform
 
 **Document:** Product requirements, software architecture, system design, implementation specification, and deployment runbook  
-**Status:** Proposed implementation specification — no feature, result, or deployment is claimed complete.  
+**Status:** Implementation in progress. Phase 1 foundation only; product modules, model results and deployment are not claimed complete.  
 **Target:** A publicly deployed, research-oriented portfolio project aligned with the ONE CAREER Japan Data Scientist / AI Engineer responsibilities.  
 **Companion:** [CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md](CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md)
 
@@ -590,7 +590,7 @@ Git, Docker with Compose, Python and Node versions locked in Phase 1, package ma
 
 ### 10.2 Target developer commands
 
-The phase pack must implement and verify these commands (they are not yet available):
+These are the target developer commands across the implementation phases. Phase 1 implements only `setup`, `up`, `down`, `logs`, `lint`, `test`, and `smoke`; later commands are intentionally absent until their actual behavior is implemented. `make down` does not remove named volumes.
 
 ```bash
 git clone <your-repository-url>
@@ -620,6 +620,29 @@ make smoke
 | make lint | Formatting, static analysis, type checks, architecture |
 | make smoke | Verify API, UI and representative end-to-end flow |
 | make logs | Redacted service logs |
+
+### 10.4 Phase 1 foundation quick start
+
+The local foundation targets Python 3.14.7, uv 0.14.0, Node.js 24.21.0 and npm. Install those runtimes first. From PowerShell, create local-only environment settings and install locked dependencies:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and replace POSTGRES_PASSWORD with a local-only value.
+python -m pip install --user uv==0.14.0
+python -m uv sync --project backend --locked --all-groups
+npm ci --prefix frontend
+```
+
+With Docker Desktop's Linux engine running, start the local services and check the API/UI:
+
+```powershell
+docker compose up --build -d
+python scripts/smoke.py
+```
+
+The web shell is at `http://localhost:3000`; API liveness/readiness are at `http://localhost:8000/health/live` and `/health/ready`. API readiness requires PostgreSQL; Redis is optional and reported separately. The Phase 1 worker process exits after explicitly reporting that no task handlers are registered. Optional private local MLflow can be started with `docker compose --profile mlflow up -d mlflow`.
+
+Phase 1 quality commands are `make lint` and `make test` when GNU Make is available, or their direct `python -m uv` / `npm` equivalents. The project does not yet implement migrations, seed/ingest/train/evaluate commands or user-facing product modules. The public-safe shell collects no profile or resume data.
 
 Default proposed local endpoints: UI http://localhost:3000, API http://localhost:8000, OpenAPI http://localhost:8000/docs (dev only), private MLflow http://localhost:5000 (optional local). Bind database/Redis to internal network unless explicit local debugging needed.
 

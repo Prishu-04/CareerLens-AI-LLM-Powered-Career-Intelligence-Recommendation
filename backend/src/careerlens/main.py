@@ -4,14 +4,13 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.types import RequestResponseEndpoint, Response
+from starlette.responses import Response
 
 from careerlens.application.use_cases.check_readiness import CheckReadiness
 from careerlens.config import Settings
@@ -38,7 +37,7 @@ def create_app(
 
     @application.middleware("http")
     async def request_context(
-        request: Request, call_next: RequestResponseEndpoint
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         supplied_id = request.headers.get("x-request-id", "")
         request_id = supplied_id if REQUEST_ID_PATTERN.fullmatch(supplied_id) else str(uuid.uuid4())

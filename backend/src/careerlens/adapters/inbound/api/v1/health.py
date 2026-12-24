@@ -1,6 +1,7 @@
 """Liveness and dependency readiness routes."""
 
 from typing import Annotated
+from typing import cast
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
@@ -10,7 +11,7 @@ router = APIRouter(tags=["health"])
 
 
 def get_readiness_use_case(request: Request) -> CheckReadiness:
-    return request.app.state.check_readiness
+    return cast(CheckReadiness, request.app.state.check_readiness)
 
 
 @router.get("/health/live")
