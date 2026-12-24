@@ -9,6 +9,8 @@ from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field
 
 from careerlens.application.ports.core import Identity, Transactions
+from careerlens.application.ports.resume import Workspace
+from .resume import resume_routes
 from careerlens.config import Settings
 from careerlens.domain.core import Actor, Job, LoginFlow, ReplayConflict, Role
 
@@ -30,7 +32,9 @@ def digest(value: str) -> str:
     return sha256(value.encode()).hexdigest()
 
 
-def routes(settings: Settings, tx: Transactions, identity: Identity | None) -> APIRouter:
+def routes(
+    settings: Settings, tx: Transactions, identity: Identity | None, workspace: Workspace
+) -> APIRouter:
     router = APIRouter(
         prefix="/api/v1",
         responses={n: {"model": ErrorEnvelope} for n in (401, 403, 404, 409, 422, 503)},
@@ -156,4 +160,10 @@ def routes(settings: Settings, tx: Transactions, identity: Identity | None) -> A
         with tx() as uow:
             return {"sources": uow.corpus_count(actor)}
 
+    def reader(auth: Auth) -> Actor:
+        return auth[0]
+
+    router.include_router(
+        resume_routes(workspace, reader, mutation, settings.app_env == "production")
+    )
     return router

@@ -2,12 +2,12 @@
 
 from alembic import op
 
-revision = '003_resume'
-down_revision = '002_runtime'
+revision = "003_resume"
+down_revision = "002_runtime"
 
 
 def upgrade() -> None:
-    op.execute('''
+    op.execute("""
     ALTER TABLE uploads ADD COLUMN idem text, ADD COLUMN page_count int CHECK(page_count>0),
       ADD COLUMN parser_version text, ADD COLUMN parsed_hash char(64),
       ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(), ADD UNIQUE(owner_id,idem);
@@ -35,4 +35,4 @@ def upgrade() -> None:
         AND taxonomy_version IS NOT NULL));
     CREATE UNIQUE INDEX claim_evidence ON profile_claims(upload_id,page,start_offset,end_offset);
     CREATE INDEX claim_upload ON profile_claims(owner_id,upload_id);
-    ''')
+    """)

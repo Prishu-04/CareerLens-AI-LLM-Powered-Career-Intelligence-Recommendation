@@ -47,10 +47,10 @@ class LoginFlow:
 
 
 class Failure(StrEnum):
-    PROVIDER = 'provider_unavailable'
-    OUTPUT = 'invalid_output'
-    SOURCE = 'invalid_source'
-    TAXONOMY = 'taxonomy_unavailable'
+    PROVIDER = "provider_unavailable"
+    OUTPUT = "invalid_output"
+    SOURCE = "invalid_source"
+    TAXONOMY = "taxonomy_unavailable"
     EXPIRED = "lease_expired"
     TEMPORARY = "temporary"
     PERMANENT = "permanent"

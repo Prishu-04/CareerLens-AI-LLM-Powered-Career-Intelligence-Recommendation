@@ -15,6 +15,7 @@ from starlette.responses import Response
 from careerlens.application.use_cases.check_readiness import CheckReadiness
 from careerlens.config import Settings
 from careerlens.domain.core import InvalidIdentity
+from careerlens.domain.resume import ResumeError
 
 logger = logging.getLogger("careerlens.http")
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -59,6 +60,17 @@ def create_app(
             },
         )
         return response
+
+    @application.exception_handler(ResumeError)
+    async def resume_error(request: Request, exc: ResumeError) -> JSONResponse:
+        message = {
+            "textless_pdf_no_ocr": "No readable text. OCR is unavailable; paste text instead.",
+            "encrypted_pdf": "Encrypted PDFs are unsupported.",
+            "too_many_pages": "Use at most 20 pages.",
+            "too_large": "Upload at most 5,000,000 bytes.",
+            "too_much_text": "Use at most 200,000 characters.",
+        }.get(exc.code, exc.code.replace("_", " "))
+        return error_response(request, exc.status, exc.code, message)
 
     @application.exception_handler(InvalidIdentity)
     async def invalid(request: Request, exc: InvalidIdentity) -> JSONResponse:

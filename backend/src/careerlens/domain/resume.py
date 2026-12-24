@@ -5,22 +5,22 @@ from uuid import UUID
 
 from careerlens.domain.core import Failure
 
-type Mode = Literal['dictionary','llm']
-type Report = Literal['self_reported','missing','unknown']
-type Decision = Literal['confirmed','pending','rejected']
+type Mode = Literal["dictionary", "llm"]
+type Report = Literal["self_reported", "missing", "unknown"]
+type Decision = Literal["confirmed", "pending", "rejected"]
 
 
 class ResumeError(Exception):
-    def __init__(self, code: str, status: int=422):
+    def __init__(self, code: str, status: int = 422):
         super().__init__(code)
-        self.code=code
-        self.status=status
+        self.code = code
+        self.status = status
 
 
 class ExtractionError(Exception):
     def __init__(self, reason: Failure):
         super().__init__(reason.value)
-        self.reason=reason
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -67,8 +67,8 @@ class Review:
 @dataclass(frozen=True)
 class ProfileView:
     version: int
-    preferences: dict[str,object]
-    reports: dict[str,Report]
+    preferences: dict[str, object]
+    reports: dict[str, Report]
     confirmed_skills: list[str]
-    unreported: Literal['unknown']='unknown'
-    synthetic: bool=False
+    unreported: Literal["unknown"] = "unknown"
+    synthetic: bool = False

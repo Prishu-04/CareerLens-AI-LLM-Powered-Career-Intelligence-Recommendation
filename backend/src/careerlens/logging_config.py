@@ -22,7 +22,7 @@ class JsonFormatter(logging.Formatter):
 
 def configure_logging(level: str) -> None:
     # OIDC callback parameters and authorization URLs must not enter access logs.
-    for name in ('uvicorn.access','httpx','httpcore'):
+    for name in ("uvicorn.access", "httpx", "httpcore"):
         logging.getLogger(name).setLevel(logging.WARNING)
     handler = logging.StreamHandler()
     handler.setFormatter(JsonFormatter())

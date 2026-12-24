@@ -53,13 +53,14 @@ class JobRepository:
         ).first()
         return job(row) if row else None
 
-    def claim(self,kind: str='test') -> Lease | None:
-        if kind not in ('test','extract'):
-            raise ValueError('Unregistered handler')
+    def claim(self, kind: str = "test") -> Lease | None:
+        if kind not in ("test", "extract"):
+            raise ValueError("Unregistered handler")
         self.db.execute(
             text("""UPDATE jobs SET state='failed',failure='lease_expired',
             fence=NULL,lease_until=NULL WHERE kind=:kind AND state='running'
-            AND lease_until<=now() AND attempts=3"""),dict(kind=kind)
+            AND lease_until<=now() AND attempts=3"""),
+            dict(kind=kind),
         )
         row = self.db.execute(
             text("""WITH candidate AS (
@@ -68,7 +69,8 @@ class JobRepository:
             ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED)
             UPDATE jobs SET state='running', attempts=attempts+1, fence=gen_random_uuid(),
             lease_until=clock_timestamp()+interval '30 seconds',failure=NULL
-            WHERE id IN (SELECT id FROM candidate) RETURNING id,fence"""),dict(kind=kind)
+            WHERE id IN (SELECT id FROM candidate) RETURNING id,fence"""),
+            dict(kind=kind),
         ).first()
         return Lease(row.id, row.fence) if row else None
 
