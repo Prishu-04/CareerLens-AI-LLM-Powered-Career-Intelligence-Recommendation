@@ -50,7 +50,7 @@ README aspirational targets (not attained): Recall@10 >= 0.90, Precision@5 >= 0.
 | Auth/IDOR/CSRF/private corpus leakage | Medium / Critical | Owner/admin checks in every use case; PKCE, secure cookies, CSRF, scope-before-retrieval, negative tests and redacted logs | Phases 2–9, 10 |
 | Hosted pgvector/engine incompatibility | Medium / High | Confirm PostgreSQL engine, extension/version, vector dimension and migration in target region before provisioning; local real-DB integration tests | Phases 1–2, 7, 11 |
 | Toolchain/runtime mismatch | Medium / Medium | Phase 1 ADR-0005 pins installed Python 3.14.7 + Node 24.21.0; verify dependency wheels, CI and containers | Phase 1 |
-| Local container environment unavailable | Current / High | Docker daemon not reachable during Phase 0/1; start/repair Docker Desktop before Compose acceptance; otherwise document blocker | Phase 1; current environment |
+| Local container environment unavailable | Resolved locally | Docker Desktop recovered in Phase 1; Compose builds and service health verified | Phases 1–2 |
 | Terraform absent / cloud cost unknown | Current / High | Install/verify Terraform only when IaC phase is requested; estimate region/service/usage costs; get explicit approval; never provision on assumption | Phases 11–12 |
 | Scope/schedule pressure encourages fake modules | High / High | Preserve phase dependencies, vertical slices, acceptance evidence, stop after each phase; disable honestly rather than present inert/fake feature | All phases |
 
@@ -64,4 +64,4 @@ Final deliverables, each backed by evidence: original responsive eight-module we
 
 Non-blocking planning assumptions: choose `uv` and npm unless compatibility checks justify alternatives; target Python 3.12 and Node 22; use the README's modular monolith and AWS target; deterministic fixtures are default; preserve framework/provider adapter replaceability. Phase 1 must verify actual versions and lock them.
 
-Blockers to later verification: Docker daemon currently unavailable; runtime/dependency locks are created in Phase 1 but require CI/container verification; no selected model/embedding version; Terraform absent; no licensed corpus/independent labels; no cloud budget/region/domain/authorization; no OIDC or LLM credentials (not requested and not needed now). No production, provider, secret or remote action is authorized. Resolve only when the relevant phase is requested.
+Later verification still needs hosted CI evidence, model artifact and license review, independent labels, and any required cloud approvals. Phase 2 uses synthetic fixtures and a controlled OIDC issuer. No production or provider action is authorized.

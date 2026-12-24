@@ -1,6 +1,6 @@
 # CareerLens AI architecture lock (Phase 0)
 
-**Status:** Architecture baseline with Phase 1 foundation in progress. The product and system specification is `README.md`; the phase gates are in `CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md`. Feature modules, data workflows and deployment are not implemented by the foundation scaffold.
+**Status:** Phase 2 local infrastructure. See [implemented schema, data and API contracts](phase-02.md). The module map below describes target product behavior.
 
 ## Repository audit and constraints
 
@@ -25,22 +25,22 @@ Worker inbound adapter -> same application use cases and ports -> same outbound 
 
 Domain owns entities, value objects, invariants, policies and domain errors and imports no web, ORM, transport-schema, ML or provider frameworks. Application owns DTOs, use cases, port protocols, orchestration and transaction boundaries; it imports no concrete adapters. Inbound adapters validate/translate requests and call use cases. Outbound adapters implement application-owned ports. Composition root performs explicit dependency injection. An automated import-boundary test is required from Phase 1 onward.
 
-### Planned toolchain (verify before pinning in Phase 1)
+### Toolchain and planned integrations
 
 | Area | Phase 0 decision / assumption | Verification before implementation |
 |---|---|---|
-| Python | CPython 3.14.7; `uv` 0.14.0; Ruff + mypy + pytest | Pinned in `.python-version`, `backend/pyproject.toml`, lockfile and CI; see ADR-0005. Local lock/sync is verified; Docker image build remains blocked by daemon |
+| Python | CPython 3.14.7; `uv` 0.14.0; Ruff + mypy + pytest | Local lock/sync and Docker builds verified; see ADR-0005 |
 | Web | Node.js 24.21.0; npm and `package-lock.json`; strict TypeScript Next.js/React | Pinned in `.nvmrc`, frontend engine, lockfile, CI and images; npm install/typecheck/lint verified; see ADR-0005 |
-| Backend | FastAPI, Pydantic, SQLAlchemy 2, Alembic; generated OpenAPI client types | Confirm compatible versions; pin dependencies and image digests/tags in Phase 1 |
-| Data | PostgreSQL with pgvector; Alembic migrations; Redis optional/supporting only | Confirm selected PostgreSQL image, extension, host support and vector dimension before migrations |
+| Backend | FastAPI, Pydantic, SQLAlchemy Core, Alembic; generated OpenAPI types | Pinned in backend and frontend locks |
+| Data | PostgreSQL 16 with pgvector 0.8.0; Alembic migrations; optional Redis | Local integration tests exercise full text and vector(384) |
 | Document storage | Local private volume adapter for local mode; S3 adapter for hosted mode | Validate retention/deletion behavior and provider/SDK licensing |
 | Identity | OIDC authorization-code + PKCE, server-side secure cookie session; Cognito planned hosted provider; controlled local/test identity only | Validate issuer/audience/state/nonce/CSRF and prove dev identity cannot start in hosted mode |
 | LLM | Replaceable backend-owned provider port; OpenAI adapter is planned, deterministic test adapter for tests | Verify model/API structured-output support, retention terms, consent, region, quotas and actual cost before enabling private text |
-| Embeddings | Replaceable embedding port; pin model, dimension and version; no model chosen yet | Compare license, deployment footprint, dimensions and host support; never mix vector versions in an index |
+| Embeddings | Reserved 384-dimensional MiniLM contract; no model loaded | Verify weights, license and revision before use; version changes require an index migration |
 | Ranking | Reproducible TF-IDF baseline first; semantic and hybrid candidate; learned ranker only with sufficient independent labels | Freeze grouped split and validate on development data; no claim of learned ranking absent evidence |
-| Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Compose syntax and exact registry tags/manifests checked; Docker daemon unavailable. Hosted/provider choice, region, budget and approval are blockers before resource creation |
+| Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Local builds verified. Hosted/provider choice, region, budget and approval are blockers before resource creation |
 
-Runtime and direct dependency versions are pinned for Phase 1. Python, Node, PostgreSQL/pgvector, Redis, uv and optional MLflow image references use registry-verified manifest digests. Docker layers/health cannot be exercised because the local daemon is unavailable. No cloud resources are created.
+Python, Node, PostgreSQL/pgvector, Redis, uv and optional MLflow image references use registry-verified manifest digests. No cloud resources are created.
 
 ## Module, route, use-case, port and evidence map
 

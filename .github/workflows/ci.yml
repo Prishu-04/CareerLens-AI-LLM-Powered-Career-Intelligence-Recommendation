@@ -30,12 +30,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
         env:
-          POSTGRES_DB: careerlens
+          POSTGRES_DB: careerlens_test
           POSTGRES_USER: careerlens
           POSTGRES_PASSWORD: test-only-password
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U careerlens -d careerlens"
+          --health-cmd "pg_isready -U careerlens -d careerlens_test"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 12
@@ -58,7 +58,7 @@ jobs:
       - run: uv sync --project backend --locked --all-groups
       - run: cd backend && uv run --locked pytest tests/integration
         env:
-          DATABASE_URL: postgresql://careerlens:test-only-password@127.0.0.1:5432/careerlens
+          DATABASE_URL: postgresql://careerlens:test-only-password@127.0.0.1:5432/careerlens_test
           REDIS_URL: redis://127.0.0.1:6379/0
 
   frontend:

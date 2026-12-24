@@ -2,12 +2,12 @@
 
 from alembic import op
 
-revision = '001_core'
+revision = "001_core"
 down_revision = None
 
 
 def upgrade() -> None:
-    op.execute('''
+    op.execute("""
     CREATE TABLE users (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), issuer text NOT NULL, subject text NOT NULL,
       role text NOT NULL DEFAULT 'student' CHECK(role IN ('student','admin')),
@@ -85,4 +85,4 @@ def upgrade() -> None:
     CREATE TABLE audit_events (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
       actor_id uuid NOT NULL, event text NOT NULL CHECK(event IN ('login','logout','enqueue','admin_read')),
       target_id uuid, created_at timestamptz NOT NULL DEFAULT now());
-    ''')
+    """)

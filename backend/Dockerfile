@@ -14,12 +14,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
+COPY migrations ./migrations
+COPY alembic.ini ./
+COPY data/synthetic-v1/manifest.json ./data/synthetic-v1/manifest.json
 RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home --uid 10001 appuser \
-    && mkdir -p /tmp/uv-cache \
+    && mkdir -p /tmp/uv-cache /app/private \
     && chown -R appuser:appuser /app /tmp/uv-cache
 USER 10001:10001
 
 EXPOSE 8000
-CMD ["uv", "run", "--frozen", "uvicorn", "careerlens.composition:build_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--frozen", "uvicorn", "careerlens.composition:build_app", "--factory", "--no-access-log", "--host", "0.0.0.0", "--port", "8000"]

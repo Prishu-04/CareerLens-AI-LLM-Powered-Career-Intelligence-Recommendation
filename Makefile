@@ -1,4 +1,10 @@
-.PHONY: setup up down logs lint test smoke api-types
+.PHONY: setup up down logs lint test smoke api-types migrate seed
+
+migrate:
+	docker compose run --rm api uv run --frozen alembic upgrade head
+
+seed:
+	docker compose run --rm api uv run --frozen python -m careerlens.seed
 
 setup:
 	python scripts/check_environment.py

@@ -2,12 +2,12 @@
 
 from alembic import op
 
-revision = '002_runtime'
-down_revision = '001_core'
+revision = "002_runtime"
+down_revision = "001_core"
 
 
 def upgrade() -> None:
-    op.execute('''
+    op.execute("""
     CREATE EXTENSION IF NOT EXISTS vector;
     CREATE TABLE document_chunks (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), source_id text NOT NULL, version text NOT NULL,
@@ -42,4 +42,4 @@ def upgrade() -> None:
       CHECK((state='running')=(lease_until IS NOT NULL)), CHECK((state='running')=(fence IS NOT NULL)),
       CHECK(state<>'failed' OR failure IS NOT NULL));
     CREATE INDEX jobs_queue ON jobs(kind,state,available_at,lease_until);
-    ''')
+    """)

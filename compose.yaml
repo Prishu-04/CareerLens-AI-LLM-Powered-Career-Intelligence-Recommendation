@@ -38,6 +38,12 @@ services:
       LOCAL_DEV_IDENTITY_ENABLED: ${LOCAL_DEV_IDENTITY_ENABLED:-false}
       SESSION_SECRET: ${SESSION_SECRET:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8000}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OBJECT_ROOT: /app/private
+    volumes: ["private_objects:/app/private"]
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -60,7 +66,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-careerlens}:${POSTGRES_PASSWORD:?Copy .env.example to .env and set a local-only password}@postgres:5432/${POSTGRES_DB:-careerlens}
       REDIS_URL: redis://redis:6379/0
       LOCAL_DEV_IDENTITY_ENABLED: ${LOCAL_DEV_IDENTITY_ENABLED:-false}
-    restart: "no"
+      OBJECT_ROOT: /app/private
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8000}
+    volumes: ["private_objects:/app/private"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: on-failure
     networks: [internal]
 
   web:
@@ -102,6 +115,7 @@ services:
     networks: [internal]
 
 volumes:
+  private_objects:
   postgres_data:
   mlflow_data:
 

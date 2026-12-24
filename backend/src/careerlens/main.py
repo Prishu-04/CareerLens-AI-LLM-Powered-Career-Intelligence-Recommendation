@@ -14,6 +14,7 @@ from starlette.responses import Response
 
 from careerlens.application.use_cases.check_readiness import CheckReadiness
 from careerlens.config import Settings
+from careerlens.domain.core import InvalidIdentity
 
 logger = logging.getLogger("careerlens.http")
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -45,6 +46,9 @@ def create_app(
         started = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
+        if request.url.path.startswith("/api/v1/"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
         logger.info(
             "http_request",
             extra={
@@ -55,6 +59,10 @@ def create_app(
             },
         )
         return response
+
+    @application.exception_handler(InvalidIdentity)
+    async def invalid(request: Request, exc: InvalidIdentity) -> JSONResponse:
+        return error_response(request, 401, "invalid_identity", "Login rejected.")
 
     @application.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:

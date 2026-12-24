@@ -4,8 +4,8 @@ from uuid import UUID
 
 
 class Role(StrEnum):
-    STUDENT = 'student'
-    ADMIN = 'admin'
+    STUDENT = "student"
+    ADMIN = "admin"
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,25 @@ class Actor:
 
 
 @dataclass(frozen=True)
+class Profile:
+    id: UUID
+    owner_id: UUID
+    version: int
+    preferences: dict[str, object]
+
+
+@dataclass(frozen=True)
+class Claim:
+    id: UUID
+    profile_id: UUID
+    kind: str
+    normalized_value: str
+    start_offset: int
+    end_offset: int
+    confirmed: bool
+
+
+@dataclass(frozen=True)
 class LoginFlow:
     state: str
     nonce: str
@@ -28,16 +47,16 @@ class LoginFlow:
 
 
 class Failure(StrEnum):
-    EXPIRED = 'lease_expired'
-    TEMPORARY = 'temporary'
-    PERMANENT = 'permanent'
+    EXPIRED = "lease_expired"
+    TEMPORARY = "temporary"
+    PERMANENT = "permanent"
 
 
 class State(StrEnum):
-    QUEUED = 'queued'
-    RUNNING = 'running'
-    SUCCEEDED = 'succeeded'
-    FAILED = 'failed'
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
 
 
 @dataclass(frozen=True)

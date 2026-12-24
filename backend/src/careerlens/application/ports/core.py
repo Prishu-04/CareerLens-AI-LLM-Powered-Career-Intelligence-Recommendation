@@ -2,11 +2,21 @@ from contextlib import AbstractContextManager
 from typing import Protocol
 from uuid import UUID
 
-from careerlens.domain.core import Actor, DeleteAccount, Failure, Job, Lease, LoginFlow
+from careerlens.domain.core import (
+    Actor,
+    Claim,
+    DeleteAccount,
+    Failure,
+    Job,
+    Lease,
+    LoginFlow,
+    Profile,
+)
 
 
 class Identity(Protocol):
     issuer: str
+
     def authorize(self, flow: LoginFlow) -> str: ...
     def exchange(self, code: str, flow: LoginFlow) -> str: ...
 
@@ -15,7 +25,7 @@ class Sessions(Protocol):
     def start(self, digest: str, flow: LoginFlow) -> None: ...
     def consume(self, digest: str, state: str) -> LoginFlow | None: ...
     def issue(self, issuer: str, subject: str, digest: str, csrf: str) -> Actor: ...
-    def resolve(self, digest: str) -> tuple[Actor,str] | None: ...
+    def resolve(self, digest: str, issuer: str) -> tuple[Actor, str] | None: ...
     def revoke(self, digest: str) -> None: ...
 
 
@@ -27,9 +37,16 @@ class Jobs(Protocol):
     def finish(self, lease: Lease, failure: Failure | None = None) -> bool: ...
 
 
+class Profiles(Protocol):
+    def get(self, actor: Actor, profile_id: UUID) -> Profile | None: ...
+    def claims(self, actor: Actor, profile_id: UUID) -> list[Claim]: ...
+
+
 class UnitOfWork(Protocol):
+    profiles: Profiles
     jobs: Jobs
     sessions: Sessions
+
     def corpus_count(self, actor: Actor) -> int: ...
 
 

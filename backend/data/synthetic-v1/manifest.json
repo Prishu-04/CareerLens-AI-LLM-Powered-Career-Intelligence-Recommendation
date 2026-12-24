@@ -1,0 +1,24 @@
+{
+  "counts": {
+    "company": 20,
+    "example": 50,
+    "guide": 50,
+    "profile": 100,
+    "question": 100,
+    "review": 500,
+    "role": 300,
+    "skill": 50
+  },
+  "hashes": {
+    "manifest.jsonl": "587145cf46d1e4b1ed4b062b782d284f3dcb829bd1c7d5072585c73d2dc06596",
+    "records.jsonl": "ef90bf5dfd7e75b8688ed2d13d1662a57af2b6840828680b1bfb028fe502ef4d",
+    "test.ids": "4f47b9c80d0c8e828bd18ab98b2d0bef4de9a6dc932ca8e98869eac75c48b6ee",
+    "test.labels.jsonl": "04dfd5f806dedf64f90018bdb1dda50acc72bdac3819c63e5656f8e745c5a2be",
+    "train.ids": "741eeff2786ba01de844f5ae036c0a6817285060da1d7ac86038ebd4861daeea",
+    "train.labels.jsonl": "7cdec681c6162d046c155f0a78387b64bc92b15a1a87e38ed1fe3f36c9ee13ae",
+    "val.ids": "c09616861bd31a99ffed733e801f5148b495d11d163db91772c4d68570bcbf40",
+    "val.labels.jsonl": "1c4a55bb54b5d68a635d3a98f34ca9844a82b4f6307149ceaf8c13cc7850620a"
+  },
+  "seed": 27041,
+  "version": "synthetic-v1"
+}
