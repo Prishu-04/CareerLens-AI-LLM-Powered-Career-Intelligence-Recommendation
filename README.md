@@ -4,7 +4,6 @@
 **Document:** Product requirements, software architecture, system design, implementation specification, and deployment runbook  
 **Status:** Implementation in progress. Phase 1 foundation only; product modules, model results and deployment are not claimed complete.  
 **Target:** A publicly deployed, research-oriented portfolio project aligned with the ONE CAREER Japan Data Scientist / AI Engineer responsibilities.  
-**Companion:** [CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md](CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md)
 
 ---
 
