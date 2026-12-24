@@ -38,9 +38,9 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 | LLM | Replaceable backend-owned provider port; OpenAI adapter is planned, deterministic test adapter for tests | Verify model/API structured-output support, retention terms, consent, region, quotas and actual cost before enabling private text |
 | Embeddings | Replaceable embedding port; pin model, dimension and version; no model chosen yet | Compare license, deployment footprint, dimensions and host support; never mix vector versions in an index |
 | Ranking | Reproducible TF-IDF baseline first; semantic and hybrid candidate; learned ranker only with sufficient independent labels | Freeze grouped split and validate on development data; no claim of learned ranking absent evidence |
-| Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Terraform absent and Docker daemon unavailable. Hosted/provider choice, region, budget and approval are blockers before resource creation |
+| Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Compose syntax and exact registry tags/manifests checked; Docker daemon unavailable. Hosted/provider choice, region, budget and approval are blockers before resource creation |
 
-Runtime and direct dependency versions are pinned for Phase 1; Windows lock/install and code checks are being verified. Container tags are exact-version tags, though registry digests have not been captured. No cloud resources are created.
+Runtime and direct dependency versions are pinned for Phase 1. Python, Node, PostgreSQL/pgvector, Redis, uv and optional MLflow image references use registry-verified manifest digests. Docker layers/health cannot be exercised because the local daemon is unavailable. No cloud resources are created.
 
 ## Module, route, use-case, port and evidence map
 
@@ -77,7 +77,7 @@ Local target: developer tools -> Compose web/API/worker/PostgreSQL+pgvector/Redi
 
 Hosted target (not authorized or provisioned): public HTTPS ALB -> web task -> private API/worker tasks -> private RDS PostgreSQL+pgvector and S3; optional cache only if justified; OIDC/Cognito and external LLM via backend adapters; secrets through AWS Secrets Manager/IAM; logs/metrics through CloudWatch. Build immutable images, verify staging, apply compatible migration after backup/approval, and verify public smoke before claiming deployment. A public URL is a release claim only after live verification. Cost varies materially with database, ALB, networking/NAT, storage, logs, identity and LLM usage; no free-tier assumption.
 
-Alternatives recorded: Poetry/pip-tools vs `uv` (choose `uv` subject to Phase 1 verification); pnpm vs npm (choose available npm and lockfile); local identity vs OIDC (local only for explicitly enabled dev/test, OIDC for hosted); local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
+Alternatives recorded: Poetry/pip-tools vs `uv` (uv 0.14.0 pinned in Phase 1); pnpm vs npm (npm lockfile); local identity vs OIDC (local only for explicitly enabled dev/test, OIDC for hosted); local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
 
 ## Initial data/evaluation and responsible-use contract
 

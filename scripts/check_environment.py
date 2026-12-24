@@ -27,7 +27,7 @@ def main() -> int:
         uv_version = subprocess.check_output(
             [sys.executable, "-m", "uv", "--version"], text=True, stderr=subprocess.STDOUT
         ).strip()
-        if uv_version != EXPECTED_UV:
+        if " ".join(uv_version.split()[:2]) != EXPECTED_UV:
             failures.append(f"{EXPECTED_UV} required; found {uv_version}")
     except (OSError, subprocess.CalledProcessError):
         failures.append("uv 0.14.0 is not installed for the active Python")

@@ -616,7 +616,7 @@ make smoke
 | make ingest | Validate and build versioned corpus/index |
 | make train | Fit baselines and candidate models; export artifacts/run metadata |
 | make evaluate | Evaluate fixed manifests and write JSON/CSV/Markdown evidence |
-| make test | Backend, architecture, frontend and selected integration tests |
+| make test | Backend unit/architecture and optional live integration checks, plus frontend typecheck |
 | make lint | Formatting, static analysis, type checks, architecture |
 | make smoke | Verify API, UI and representative end-to-end flow |
 | make logs | Redacted service logs |
@@ -642,7 +642,7 @@ python scripts/smoke.py
 
 The web shell is at `http://localhost:3000`; API liveness/readiness are at `http://localhost:8000/health/live` and `/health/ready`. API readiness requires PostgreSQL; Redis is optional and reported separately. The Phase 1 worker process exits after explicitly reporting that no task handlers are registered. Optional private local MLflow can be started with `docker compose --profile mlflow up -d mlflow`.
 
-Phase 1 quality commands are `make lint` and `make test` when GNU Make is available, or their direct `python -m uv` / `npm` equivalents. The project does not yet implement migrations, seed/ingest/train/evaluate commands or user-facing product modules. The public-safe shell collects no profile or resume data.
+Phase 1 quality commands are `make lint` and `make test` when GNU Make is available, or their direct `python -m uv` / `npm` equivalents. Regenerate the checked-in typed OpenAPI client with `make api-types` while the API is running. The project does not yet implement migrations, seed/ingest/train/evaluate commands or user-facing product modules. The public-safe shell collects no profile or resume data.
 
 Default proposed local endpoints: UI http://localhost:3000, API http://localhost:8000, OpenAPI http://localhost:8000/docs (dev only), private MLflow http://localhost:5000 (optional local). Bind database/Redis to internal network unless explicit local debugging needed.
 

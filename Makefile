@@ -1,4 +1,4 @@
-.PHONY: setup up down logs lint test smoke
+.PHONY: setup up down logs lint test smoke api-types
 
 setup:
 	python scripts/check_environment.py
@@ -22,6 +22,10 @@ lint:
 
 test:
 	cd backend && python -m uv run --locked pytest
+	npm run typecheck --prefix frontend
 
 smoke:
 	python scripts/smoke.py
+
+api-types:
+	npm run generate:api-types --prefix frontend

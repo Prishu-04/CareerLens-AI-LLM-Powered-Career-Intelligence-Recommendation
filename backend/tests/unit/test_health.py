@@ -55,18 +55,33 @@ async def test_readiness_fails_when_authoritative_database_is_unavailable() -> N
 
 
 def test_production_rejects_development_identity_and_weak_defaults() -> None:
+    hosted_database = "postgresql://service:non-local@db.internal:5432/careerlens"
     with pytest.raises(ValueError, match="Local development identity"):
         Settings(
             _env_file=None,
             app_env="production",
             local_dev_identity_enabled=True,
+            database_url=hosted_database,
             session_secret="a" * 40,
             cookie_secure=True,
         )
     with pytest.raises(ValueError, match="session secret"):
-        Settings(_env_file=None, app_env="production", session_secret="short", cookie_secure=True)
+        Settings(
+            _env_file=None,
+            app_env="production",
+            database_url=hosted_database,
+            session_secret="short",
+            cookie_secure=True,
+        )
     with pytest.raises(ValueError, match="secure cookies"):
-        Settings(_env_file=None, app_env="production", session_secret="s" * 40)
+        Settings(
+            _env_file=None,
+            app_env="production",
+            database_url=hosted_database,
+            session_secret="s" * 40,
+        )
+    with pytest.raises(ValueError, match="database configuration"):
+        Settings(_env_file=None, app_env="production", session_secret="s" * 40, cookie_secure=True)
 
 
 async def test_unknown_route_uses_uniform_error_envelope() -> None:

@@ -2,7 +2,7 @@ name: careerlens
 
 services:
   postgres:
-    image: pgvector/pgvector:0.8.0-pg16
+    image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-careerlens}
       POSTGRES_USER: ${POSTGRES_USER:-careerlens}
@@ -17,7 +17,7 @@ services:
     networks: [internal]
 
   redis:
-    image: redis:7.4.2-alpine3.21
+    image: redis:7.4.2-alpine3.21@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -82,7 +82,7 @@ services:
     networks: [internal]
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.22.0
+    image: ghcr.io/mlflow/mlflow:v2.22.0@sha256:191fb7f5390f92ee7f95b3a08a77ce9eb4c01dd2721107ec2460e5ba37a0a97c
     profiles: ["mlflow"]
     command:
       - mlflow
