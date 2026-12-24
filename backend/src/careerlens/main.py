@@ -7,10 +7,11 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import FastAPI, Request, status
+from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import RequestResponseEndpoint, Response
 
 from careerlens.application.use_cases.check_readiness import CheckReadiness
 from careerlens.config import Settings
@@ -22,7 +23,7 @@ REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 def create_app(
     settings: Settings,
     check_readiness: CheckReadiness,
-    health_router: Any,
+    health_router: APIRouter,
 ) -> FastAPI:
     docs_url = "/docs" if settings.app_env != "production" else None
     application = FastAPI(
@@ -36,7 +37,9 @@ def create_app(
     application.include_router(health_router)
 
     @application.middleware("http")
-    async def request_context(request: Request, call_next: Callable[..., Any]) -> Any:
+    async def request_context(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         supplied_id = request.headers.get("x-request-id", "")
         request_id = supplied_id if REQUEST_ID_PATTERN.fullmatch(supplied_id) else str(uuid.uuid4())
         request.state.request_id = request_id

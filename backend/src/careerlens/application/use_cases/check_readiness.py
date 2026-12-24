@@ -10,4 +10,5 @@ class CheckReadiness:
 
     async def execute(self) -> ReadinessResult:
         checks = await self._probe.check()
-        return ReadinessResult(ready=all(checks.values()), checks=checks)
+        # PostgreSQL is authoritative; Redis is explicitly optional and non-authoritative.
+        return ReadinessResult(ready=checks.get("database", False), checks=checks)

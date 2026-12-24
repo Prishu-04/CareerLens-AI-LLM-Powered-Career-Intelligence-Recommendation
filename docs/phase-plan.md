@@ -1,6 +1,6 @@
 # CareerLens AI phase dependency and acceptance plan
 
-Source of truth: `CareerLens_AI_README.md` and `CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md`. Execute only the phase explicitly requested; do not skip a gate or convert a target into a result. Each phase report records actual commands and evidence under `docs/phase-reports/`.
+Source of truth: `README.md` and `CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md`. Execute only the phase explicitly requested; do not skip a gate or convert a target into a result. Each phase report records actual commands and evidence under `docs/phase-reports/`.
 
 ## Dependency / acceptance checklist
 
@@ -49,8 +49,8 @@ README aspirational targets (not attained): Recall@10 >= 0.90, Precision@5 >= 0.
 | Evaluation validity/generalization overclaimed | High / High | Predeclare metrics/splits, preserve denominators and errors; separate targets/results; explicitly limit synthetic claims; independent review | Phases 2, 4–7, 10, 13 |
 | Auth/IDOR/CSRF/private corpus leakage | Medium / Critical | Owner/admin checks in every use case; PKCE, secure cookies, CSRF, scope-before-retrieval, negative tests and redacted logs | Phases 2–9, 10 |
 | Hosted pgvector/engine incompatibility | Medium / High | Confirm PostgreSQL engine, extension/version, vector dimension and migration in target region before provisioning; local real-DB integration tests | Phases 1–2, 7, 11 |
-| Toolchain/runtime mismatch | Medium / Medium | Target Python 3.12 + Node 22/npm pending support checks; lock actual dependencies; test same runtime in CI/container | Phase 1 |
-| Local container environment unavailable | Current / High | Docker daemon not reachable during Phase 0; start/repair Docker Desktop before Compose acceptance; otherwise document blocker and continue docs-only work | Phase 1; current environment |
+| Toolchain/runtime mismatch | Medium / Medium | Phase 1 ADR-0005 pins installed Python 3.14.7 + Node 24.21.0; verify dependency wheels, CI and containers | Phase 1 |
+| Local container environment unavailable | Current / High | Docker daemon not reachable during Phase 0/1; start/repair Docker Desktop before Compose acceptance; otherwise document blocker | Phase 1; current environment |
 | Terraform absent / cloud cost unknown | Current / High | Install/verify Terraform only when IaC phase is requested; estimate region/service/usage costs; get explicit approval; never provision on assumption | Phases 11–12 |
 | Scope/schedule pressure encourages fake modules | High / High | Preserve phase dependencies, vertical slices, acceptance evidence, stop after each phase; disable honestly rather than present inert/fake feature | All phases |
 

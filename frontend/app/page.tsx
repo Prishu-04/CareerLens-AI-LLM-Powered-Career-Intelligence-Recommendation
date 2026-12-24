@@ -57,7 +57,10 @@ export default function HomePage() {
           <h2 id="status-title">API readiness</h2>
           <p className="status-detail">
             {state === "checking" && "Checking the local API…"}
-            {state === "available" && "API is ready. Database and cache checks passed."}
+            {state === "available" &&
+              (readiness?.checks.cache === false
+                ? "API is ready; the optional cache is unavailable."
+                : "API is ready. Required dependency checks passed.")}
             {state === "unavailable" && "API or a required local dependency is unavailable."}
           </p>
         </div>

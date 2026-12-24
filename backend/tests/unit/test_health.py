@@ -18,12 +18,12 @@ class FakeReadiness:
 
 
 @pytest.mark.asyncio
-async def test_readiness_reports_only_component_availability() -> None:
+async def test_cache_is_optional_for_readiness() -> None:
     use_case = CheckReadiness(FakeReadiness({"database": True, "cache": False}))
 
     result = await use_case.execute()
 
-    assert result == ReadinessResult(ready=False, checks={"database": True, "cache": False})
+    assert result == ReadinessResult(ready=True, checks={"database": True, "cache": False})
 
 
 def test_health_routes_return_request_ids_and_sanitized_readiness() -> None:
@@ -39,9 +39,34 @@ def test_health_routes_return_request_ids_and_sanitized_readiness() -> None:
     assert live.status_code == 200
     assert live.json()["request_id"] == "phase1-test-01"
     assert live.headers["x-request-id"] == "phase1-test-01"
-    assert ready.status_code == 503
+    assert ready.status_code == 200
+    assert ready.json()["status"] == "ready"
     assert ready.json()["checks"] == {"database": True, "cache": False}
     assert "error" not in str(ready.json()).lower()
+
+
+def test_readiness_fails_when_authoritative_database_is_unavailable() -> None:
+    app = build_app(Settings(_env_file=None, app_env="test"), FakeReadiness({"database": False}))
+    with TestClient(app) as client:
+        response = client.get("/health/ready")
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "not_ready"
+
+
+def test_production_rejects_development_identity_and_weak_defaults() -> None:
+    with pytest.raises(ValueError, match="Local development identity"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            local_dev_identity_enabled=True,
+            session_secret="a" * 40,
+            cookie_secure=True,
+        )
+    with pytest.raises(ValueError, match="session secret"):
+        Settings(_env_file=None, app_env="production", session_secret="short", cookie_secure=True)
+    with pytest.raises(ValueError, match="secure cookies"):
+        Settings(_env_file=None, app_env="production", session_secret="s" * 40)
 
 
 def test_unknown_route_uses_uniform_error_envelope() -> None:
