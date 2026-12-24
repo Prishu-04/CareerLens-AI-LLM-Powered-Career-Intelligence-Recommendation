@@ -2,7 +2,7 @@
 ## LLM-Powered Career Intelligence & Recommendation Platform
 
 **Document:** Product requirements, software architecture, system design, implementation specification, and deployment runbook  
-**Status:** Phase 2 local data, authentication and job infrastructure. See [schema and API](docs/phase-02.md) and [verification](docs/phase-reports/phase-02.md). Product modules and hosted deployment remain future work.
+**Status:** Phase 3 profile and private resume backend. See [API, developer demo, consent and retention](docs/phase-03.md), [verification](docs/phase-reports/phase-03.md) and [Phase 2 infrastructure](docs/phase-02.md). Use synthetic data locally. The frontend remains a shell.
 **Target:** A publicly deployed, research-oriented portfolio project aligned with the ONE CAREER Japan Data Scientist / AI Engineer responsibilities.  
 
 ---
@@ -589,7 +589,7 @@ Git, Docker with Compose, Python 3.14.7, uv 0.14.0, Node.js 24.21.0, npm, and a 
 
 ### 10.2 Target developer commands
 
-Phase 2 supports `setup`, `up`, `down`, `logs`, `lint`, `test`, `api-types`, `smoke`, `migrate` and `seed`. Ingestion, training and evaluation are future targets. `make down` retains named volumes.
+Phase 3 supports `setup`, `up`, `down`, `logs`, `lint`, `test`, `api-types`, `smoke`, `migrate` and `seed`. Ingestion, training and evaluation are future targets. `make down` retains named volumes.
 
 ```bash
 git clone <your-repository-url>
@@ -620,7 +620,7 @@ make smoke
 | make smoke | Verify API, UI and representative end-to-end flow |
 | make logs | Redacted service logs |
 
-### Phase 2 local quick start
+### Phase 3 local quick start
 
 The local foundation targets Python 3.14.7, uv 0.14.0, Node.js 24.21.0 and npm. Install those runtimes first. From PowerShell, create local-only environment settings and install locked dependencies:
 
@@ -641,7 +641,7 @@ docker compose run --rm api uv run --frozen python -m careerlens.seed
 python scripts/smoke.py
 ```
 
-The web shell is at `http://localhost:3000`; API liveness/readiness are at `http://localhost:8000/health/live` and `/health/ready`. Readiness checks PostgreSQL connectivity; Redis is optional. The worker waits for migrations and handles only test jobs. Login is disabled by default. Keep the database password consistent with any existing volume. Use `docker compose logs -f postgres api worker` to inspect startup and activity.
+The web shell is at `http://localhost:3000`; API liveness/readiness are at `http://localhost:8000/health/live` and `/health/ready`. Readiness checks PostgreSQL connectivity; Redis is optional. Apply migrations and seed the taxonomy before running the [resume demo](docs/phase-03.md). The worker handles extraction, retention cleanup and test jobs. Login is disabled by default. Keep the database password consistent with any existing volume. Use `docker compose logs -f postgres api worker` to inspect startup and activity.
 
 Run `make lint` and `make test` or their direct equivalents. Regenerate OpenAPI types with `make api-types` while the API is running. See [Phase 2](docs/phase-02.md) for the dedicated test database requirement, controlled identity smoke and synthetic dataset contract.
 

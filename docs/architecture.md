@@ -1,6 +1,6 @@
 # CareerLens AI architecture lock (Phase 0)
 
-**Status:** Phase 2 local infrastructure. See [implemented schema, data and API contracts](phase-02.md). The module map below describes target product behavior.
+**Status:** [Phase 3 private profile and resume backend](phase-03.md) builds on [Phase 2 infrastructure](phase-02.md). The module map below describes target product behavior.
 
 ## Repository audit and constraints
 
