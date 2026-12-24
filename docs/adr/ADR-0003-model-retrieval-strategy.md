@@ -1,6 +1,6 @@
 # ADR-0003: Reproducible ranking, model and retrieval strategy
 
-- **Status:** Accepted for implementation planning
+- **Status:** Accepted; Phase 4 implemented deterministic hybrid and PostgreSQL retrieval. B2 remains blocked pending independent grouped judgments.
 - **Date:** 2026-12-24
 - **Context:** The README requires explainable recommendation comparisons, evidence-grounded responses, honest evaluation and a fallback when advanced methods are unjustified.
 - **Decision:** Establish a deterministic keyword/TF-IDF baseline first. Keep embedding, sentiment, extraction and LLM access behind replaceable ports. Pin model, artifact, corpus, prompt and embedding versions; bind vector dimension to an index version. Candidate retrieval may combine PostgreSQL full text and pgvector with reciprocal-rank fusion. Ranker components and hard constraints are explicit; tie-break deterministically. Train a learned ranker only if sufficient independently labeled grouped data exists. RAG validates scope before retrieval and output, validates citations against active authorized source versions, and abstains when evidence is insufficient.

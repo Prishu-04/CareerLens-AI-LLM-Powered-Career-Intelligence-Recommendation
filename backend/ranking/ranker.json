@@ -3,6 +3,48 @@
     "B2": "blocked: overlap-generated labels only; no independent approved judgments",
     "dimension": 384,
     "embedding": "sentence-transformers/all-MiniLM-L6-v2:cl-v1",
+    "families": {
+      "Mobile": {
+        "B0": {
+          "coverage10": 0.96666667,
+          "ndcg10": 0.91630811,
+          "precision5": 1.0,
+          "recall10": 0.81348485
+        },
+        "B1": {
+          "coverage10": 1.0,
+          "ndcg10": 1.0,
+          "precision5": 1.0,
+          "recall10": 0.99090909
+        },
+        "B3": {
+          "coverage10": 1.0,
+          "ndcg10": 1.0,
+          "precision5": 1.0,
+          "recall10": 0.99090909
+        }
+      },
+      "Research": {
+        "B0": {
+          "coverage10": 0.96666667,
+          "ndcg10": 0.91408876,
+          "precision5": 0.94,
+          "recall10": 0.78862943
+        },
+        "B1": {
+          "coverage10": 1.0,
+          "ndcg10": 1.0,
+          "precision5": 1.0,
+          "recall10": 0.97692308
+        },
+        "B3": {
+          "coverage10": 1.0,
+          "ndcg10": 1.0,
+          "precision5": 1.0,
+          "recall10": 0.97692308
+        }
+      }
+    },
     "files": {
       "onnx/model.onnx": "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452",
       "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
@@ -72,6 +114,12 @@
       "wireframing": 3.5594397016505672,
       "with": 2.0876231670925147
     },
+    "masked_cold_start": {
+      "coverage10": 0.33333333,
+      "ndcg10": 0.53818695,
+      "precision5": 0.29,
+      "recall10": 0.3429243
+    },
     "parameters": {
       "b0": {
         "lexical": 1.0
@@ -120,35 +168,49 @@
     "train_queries": 60,
     "validation": {
       "B0": {
+        "coverage10": 0.96666667,
         "ndcg10": 0.91519843,
-        "precision5": 0.97
+        "precision5": 0.97,
+        "recall10": 0.80105714
       },
       "B1": {
+        "coverage10": 1.0,
         "ndcg10": 1.0,
-        "precision5": 1.0
+        "precision5": 1.0,
+        "recall10": 0.98391608
       },
       "B3": {
+        "coverage10": 1.0,
         "ndcg10": 1.0,
-        "precision5": 1.0
+        "precision5": 1.0,
+        "recall10": 0.98391608
       }
     },
     "validation_queries": 20,
     "validation_trials": [
       {
+        "coverage10": 1.0,
         "ndcg10": 1.0,
-        "precision5": 1.0
+        "precision5": 1.0,
+        "recall10": 0.98391608
       },
       {
+        "coverage10": 1.0,
         "ndcg10": 1.0,
-        "precision5": 1.0
+        "precision5": 1.0,
+        "recall10": 0.98391608
       },
       {
+        "coverage10": 1.0,
         "ndcg10": 1.0,
-        "precision5": 1.0
+        "precision5": 1.0,
+        "recall10": 0.98391608
       },
       {
+        "coverage10": 1.0,
         "ndcg10": 0.97106533,
-        "precision5": 1.0
+        "precision5": 1.0,
+        "recall10": 0.91849942
       }
     ],
     "version": "career-hybrid-v1",
@@ -160,5 +222,5 @@
       "semantic": 0.35
     }
   },
-  "sha256": "8c00eba241fa2d8b81dc1b331cdd92964dc9e07bc22e5a83d310d251eda23585"
+  "sha256": "0836e264582e7f9b2bd188fcfa8d56e9c5b737fd84c04c55d9c9b531c312af8f"
 }

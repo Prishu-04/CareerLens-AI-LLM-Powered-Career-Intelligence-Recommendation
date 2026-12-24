@@ -34,7 +34,7 @@ class Preferences(Body):
     )
     location: str = Field(default="", max_length=100)
     work_mode: Literal["remote", "hybrid", "onsite", "any"] = "any"
-    experience: Literal['intern','entry','mid','senior','any']='any'
+    experience: Literal["intern", "entry", "mid", "senior", "any"] = "any"
 
 
 class Edit(Body):

@@ -2,7 +2,7 @@
 ## LLM-Powered Career Intelligence & Recommendation Platform
 
 **Document:** Product requirements, software architecture, system design, implementation specification, and deployment runbook  
-**Status:** Phase 3 profile and private resume backend. See [API, developer demo, consent and retention](docs/phase-03.md), [verification](docs/phase-reports/phase-03.md) and [Phase 2 infrastructure](docs/phase-02.md). Use synthetic data locally. The frontend remains a shell.
+**Status:** Phase 4 role recommendations and skill gaps. See [ranking API and reproduction](docs/phase-04.md), [validation and verification](docs/phase-reports/phase-04.md), [private profiles](docs/phase-03.md) and [infrastructure](docs/phase-02.md). Use synthetic data locally. The frontend remains a shell.
 **Target:** A publicly deployed, research-oriented portfolio project aligned with the ONE CAREER Japan Data Scientist / AI Engineer responsibilities.  
 
 ---
@@ -394,7 +394,7 @@ All endpoints use `/api/v1` unless noted. Generate TypeScript types from OpenAPI
 | POST /uploads/{id}/extract, GET /uploads/{id}/claims | Create extraction job, view evidence | Student |
 | PUT /profile/claims | Confirm/edit claimed skills with source references | Student |
 | GET /roles, GET /roles/{id} | Browse/filter published role catalog | Public |
-| POST /recommendations | Rank roles for authenticated profile or explicitly synthetic guest inputs | Student/guest demo |
+| POST /recommendations, POST /demo/recommendations | Rank the authenticated profile or an explicit synthetic demo | Student/guest demo |
 | GET /recommendations/{id}, GET /roles/{id}/skill-gap | Explain saved ranking and profile-specific gaps | Owner; ephemeral guest equivalent |
 | PUT /saved-roles/{role_id}, DELETE /saved-roles/{role_id} | Save/unsave role idempotently | Student |
 | POST /feedback | Voluntary rating and optional comment | Student |
@@ -589,7 +589,7 @@ Git, Docker with Compose, Python 3.14.7, uv 0.14.0, Node.js 24.21.0, npm, and a 
 
 ### 10.2 Target developer commands
 
-Phase 3 supports `setup`, `up`, `down`, `logs`, `lint`, `test`, `api-types`, `smoke`, `migrate` and `seed`. Ingestion, training and evaluation are future targets. `make down` retains named volumes.
+Phase 4 supports `setup`, `up`, `down`, `logs`, `lint`, `test`, `api-types`, `smoke`, `migrate`, `seed` and `train`. After migration and seeding, `make train` downloads verified public MiniLM files if absent, runs validation and indexes public roles. `make down` retains named volumes.
 
 ```bash
 git clone <your-repository-url>
@@ -620,7 +620,7 @@ make smoke
 | make smoke | Verify API, UI and representative end-to-end flow |
 | make logs | Redacted service logs |
 
-### Phase 3 local quick start
+### Phase 4 local quick start
 
 The local foundation targets Python 3.14.7, uv 0.14.0, Node.js 24.21.0 and npm. Install those runtimes first. From PowerShell, create local-only environment settings and install locked dependencies:
 
@@ -638,6 +638,7 @@ With Docker Desktop's Linux engine running, start the local services and check t
 docker compose up --build -d
 docker compose run --rm api uv run --frozen alembic upgrade head
 docker compose run --rm api uv run --frozen python -m careerlens.seed
+make train  # or mingw32-make train on Windows
 python scripts/smoke.py
 ```
 

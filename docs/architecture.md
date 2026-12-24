@@ -1,6 +1,6 @@
 # CareerLens AI architecture lock (Phase 0)
 
-**Status:** [Phase 3 private profile and resume backend](phase-03.md) builds on [Phase 2 infrastructure](phase-02.md). The module map below describes target product behavior.
+**Status:** [Phase 4 ranking and skill gaps](phase-04.md) use the [Phase 3 private profile](phase-03.md) and [Phase 2 infrastructure](phase-02.md). The module map below describes target product behavior.
 
 ## Repository audit and constraints
 
@@ -61,7 +61,7 @@ Feature packages belong under `backend/src/careerlens/application/use_cases/` an
 
 | UI route(s) | API route(s) | Use case/adapter responsibility | Required evidence |
 |---|---|---|---|
-| `/`, `/demo` | Public role/company reads; `POST /recommendations` for explicit synthetic guest input; `POST /demo/chat` | Public landing and read-only synthetic demo; ephemeral preferences; rate-limited stateless synthetic-only chat | No persistent guest writes or access to private IDs; synthetic disclosure; guest limits; deterministic demo path |
+| `/`, `/demo` | Public role/company reads; `POST /demo/recommendations` for explicit synthetic guest input; `POST /demo/chat` | Public landing and read-only synthetic demo; ephemeral preferences; rate-limited stateless synthetic-only chat | No persistent guest writes or access to private IDs; synthetic disclosure; guest limits; deterministic demo path |
 | `/sign-in`, protected layouts | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`, `GET /me` | OIDC PKCE initiation/callback, session, identity mapping and authorization context | Invalid state/nonce/issuer/audience/expiry, CSRF, secure cookie, hosted-mode dev identity rejection, protected request denial |
 | `/saved` | `PUT/DELETE /saved-roles/{role_id}`, `POST /feedback` | Owner-scoped save and voluntary feedback | Idempotency, ownership, opt-in, feedback not automatically used for training |
 | `/settings`, `/privacy` | `DELETE /me`, `DELETE /uploads/{id}`, `DELETE /essays/{id}`, `DELETE /chat/sessions/{id}` | Consent, retention, deletion request and purge lifecycle | Access revocation and derived-object purge contract; retention/backups disclosed; no unsupported immediate-backup-erasure claim |
