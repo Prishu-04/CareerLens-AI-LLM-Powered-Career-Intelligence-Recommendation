@@ -1,0 +1,9 @@
+# ADR-0002: Data, identity and privacy posture
+
+- **Status:** Accepted for implementation planning
+- **Date:** 2026-12-24
+- **Context:** The product handles potentially sensitive student-provided career documents and public corpus evidence. The specification requires owner isolation, consent, deletion, provenance and a safe public demo.
+- **Decision:** PostgreSQL is authoritative for identity mappings, structured records and durable jobs. Public corpus and private user data have separate scopes. Use synthetic public demo data and deterministic provider fixtures by default. No real uploads/essays are enabled for public use until provider retention/privacy controls and consent are verified. Hosted identity uses OIDC authorization-code + PKCE and server-managed secure cookies; local identity is explicitly development/test-only and must be rejected by hosted configuration. Store approved source provenance and license metadata; reject unapproved sources. Record deletion/purge workflows and backup expiry honestly.
+- **Consequences:** Safe local development and guest exploration do not require credentials or paid providers. Real private-data processing requires an explicit later privacy/provider decision and tests. Public demo remains synthetic and read-only except ephemeral inputs and bounded stateless chat.
+- **Alternatives:** Browser-held bearer tokens (rejected: exposure/authorization risks); public real-document uploads by default (rejected: retention/consent uncertainty); shared private/public vector namespace (rejected: cross-scope retrieval risk); proprietary or restricted scraped data (rejected: not permitted).
+- **Cost/risks:** OIDC, encrypted object storage, retention/purge, rate limits and audit add implementation/hosting cost. Hosted provider and storage costs are unknown until region/usage are approved. No identity or cloud resource created.
