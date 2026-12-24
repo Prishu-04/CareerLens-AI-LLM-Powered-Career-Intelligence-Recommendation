@@ -10,6 +10,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from careerlens.application.ports.resume import Workspace
 from careerlens.domain.core import Actor, Job
+from careerlens.domain.ranking import demo_profile
 from careerlens.domain.resume import (
     Decision,
     Mode,
@@ -33,6 +34,7 @@ class Preferences(Body):
     )
     location: str = Field(default="", max_length=100)
     work_mode: Literal["remote", "hybrid", "onsite", "any"] = "any"
+    experience: Literal['intern','entry','mid','senior','any']='any'
 
 
 class Edit(Body):
@@ -112,13 +114,7 @@ def resume_routes(
 
     @router.get("/demo/profile")
     def demo(synthetic: Literal["true"]) -> ProfileView:
-        return ProfileView(
-            1,
-            {"interests": ["Backend"]},
-            {"python": "self_reported", "sql": "missing"},
-            [],
-            synthetic=True,
-        )
+        return demo_profile()
 
     @router.get("/profile")
     def profile(actor: Read) -> ProfileView:

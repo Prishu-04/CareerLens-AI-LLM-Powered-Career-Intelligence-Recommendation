@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from careerlens.application.ports.core import Identity, Transactions
 from careerlens.application.ports.resume import Workspace
+from careerlens.application.ports.ranking import Recommendations
+from .ranking import ranking_routes
 from careerlens.config import Settings
 from careerlens.domain.core import Actor, Job, LoginFlow, ReplayConflict, Role
 
@@ -33,7 +35,8 @@ def digest(value: str) -> str:
 
 
 def routes(
-    settings: Settings, tx: Transactions, identity: Identity | None, workspace: Workspace
+    settings: Settings, tx: Transactions, identity: Identity | None, workspace: Workspace,
+    recommendations:Recommendations
 ) -> APIRouter:
     router = APIRouter(
         prefix="/api/v1",
@@ -166,4 +169,5 @@ def routes(
     router.include_router(
         resume_routes(workspace, reader, mutation, settings.app_env == "production")
     )
+    router.include_router(ranking_routes(recommendations,reader,mutation))
     return router

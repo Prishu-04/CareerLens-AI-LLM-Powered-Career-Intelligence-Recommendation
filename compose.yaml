@@ -44,7 +44,10 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       RETENTION_DAYS: ${RETENTION_DAYS:-30}
       OBJECT_ROOT: /app/private
-    volumes: ["private_objects:/app/private"]
+    volumes:
+      - private_objects:/app/private
+      - ./backend/artifacts/minilm:/app/artifacts/minilm:ro
+      - ./backend/ranking:/app/ranking:ro
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

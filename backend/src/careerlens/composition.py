@@ -10,6 +10,7 @@ from careerlens.adapters.outbound.identity import OIDC, LocalIdentity
 from careerlens.adapters.outbound.readiness import InfrastructureReadinessAdapter
 from careerlens.adapters.outbound.storage import LocalObjects, RedisPublicCache
 from careerlens.adapters.outbound.workspace import SqlWorkspace
+from careerlens.adapters.outbound.recommendations import SqlRecommendations
 from careerlens.application.ports.core import Identity
 from careerlens.application.ports.readiness import DependencyReadiness
 from careerlens.application.use_cases.check_readiness import CheckReadiness
@@ -47,5 +48,6 @@ def build_app(
     workspace = SqlWorkspace(
         app.state.database.engine, app.state.objects, resolved_settings.retention_days
     )
-    app.include_router(routes(resolved_settings, app.state.database, identity, workspace))
+    app.include_router(routes(resolved_settings, app.state.database, identity, workspace,
+                              SqlRecommendations(app.state.database.engine)))
     return app

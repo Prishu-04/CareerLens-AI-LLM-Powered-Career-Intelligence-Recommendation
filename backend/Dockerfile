@@ -17,6 +17,7 @@ COPY src ./src
 COPY migrations ./migrations
 COPY alembic.ini ./
 COPY data/synthetic-v1/manifest.json ./data/synthetic-v1/manifest.json
+COPY ranking ./ranking
 RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home --uid 10001 appuser \

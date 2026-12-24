@@ -1,4 +1,8 @@
-.PHONY: setup up down logs lint test smoke api-types migrate seed
+.PHONY: setup up down logs lint test smoke api-types migrate seed train
+
+train:
+	cd backend && python -m uv run --locked python -m careerlens.train --fetch
+	docker compose run --rm api uv run --frozen python -m careerlens.index_roles
 
 migrate:
 	docker compose run --rm api uv run --frozen alembic upgrade head
