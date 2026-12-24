@@ -1,6 +1,6 @@
-FROM python:3.13.5-slim-bookworm
+FROM python:3.14.7-slim-bookworm
 
-COPY --from=ghcr.io/astral-sh/uv:0.8.22 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
