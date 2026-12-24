@@ -1,0 +1,164 @@
+{
+  "run": {
+    "B2": "blocked: overlap-generated labels only; no independent approved judgments",
+    "dimension": 384,
+    "embedding": "sentence-transformers/all-MiniLM-L6-v2:cl-v1",
+    "files": {
+      "onnx/model.onnx": "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452",
+      "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+    },
+    "idf": {
+      "accessible": 2.76450982678068,
+      "analytics": 2.76450982678068,
+      "and": 1.0,
+      "associate": 2.0876231670925147,
+      "backend": 2.76450982678068,
+      "build": 2.76450982678068,
+      "check": 2.76450982678068,
+      "checkout": 2.76450982678068,
+      "css": 3.308125273369661,
+      "cypress": 3.063002815336676,
+      "dashboards": 2.76450982678068,
+      "delays": 2.76450982678068,
+      "design": 2.76450982678068,
+      "docker": 3.2540580520993854,
+      "duckdb": 3.308125273369661,
+      "engineer": 2.0876231670925147,
+      "excel": 3.2540580520993854,
+      "explore": 2.76450982678068,
+      "fastapi": 3.1539745935424026,
+      "figma": 3.10745457790751,
+      "flows": 2.76450982678068,
+      "grafana": 3.2027647577118348,
+      "html": 3.2027647577118348,
+      "in": 2.76450982678068,
+      "interface": 2.76450982678068,
+      "junit": 3.2540580520993854,
+      "kubernetes": 3.308125273369661,
+      "linux": 3.063002815336676,
+      "maintain": 2.76450982678068,
+      "onboarding": 2.76450982678068,
+      "openapi": 3.3652836872096095,
+      "operations": 2.76450982678068,
+      "pandas": 3.308125273369661,
+      "payment": 2.76450982678068,
+      "pipelines": 2.76450982678068,
+      "playwright": 3.3652836872096095,
+      "postgresql": 3.2027647577118348,
+      "prefer": 1.0,
+      "prototype": 2.76450982678068,
+      "prototyping": 3.1539745935424026,
+      "pytest": 3.308125273369661,
+      "python": 3.1539745935424026,
+      "quality": 2.76450982678068,
+      "react": 3.3652836872096095,
+      "regressions": 2.76450982678068,
+      "release": 2.76450982678068,
+      "selenium": 3.308125273369661,
+      "services": 2.76450982678068,
+      "sketch": 2.76450982678068,
+      "specialist": 2.0876231670925147,
+      "sql": 3.4259083090260445,
+      "statistics": 3.063002815336676,
+      "tableau": 3.3652836872096095,
+      "terraform": 3.4904468301636156,
+      "through": 2.76450982678068,
+      "transit": 2.76450982678068,
+      "typescript": 3.2027647577118348,
+      "typography": 3.1539745935424026,
+      "using": 2.76450982678068,
+      "via": 2.76450982678068,
+      "wcag": 3.2027647577118348,
+      "wireframing": 3.5594397016505672,
+      "with": 2.0876231670925147
+    },
+    "parameters": {
+      "b0": {
+        "lexical": 1.0
+      },
+      "b1": {
+        "preferred": 0.2,
+        "required": 0.3,
+        "semantic": 0.5
+      },
+      "grid": [
+        {
+          "interest": 0.1,
+          "lexical": 0.1,
+          "preferred": 0.15,
+          "required": 0.3,
+          "semantic": 0.35
+        },
+        {
+          "interest": 0.1,
+          "lexical": 0.2,
+          "preferred": 0.2,
+          "required": 0.3,
+          "semantic": 0.2
+        },
+        {
+          "interest": 0.1,
+          "lexical": 0.1,
+          "preferred": 0.25,
+          "required": 0.4,
+          "semantic": 0.15
+        },
+        {
+          "interest": 0.1,
+          "lexical": 0.3,
+          "preferred": 0.05,
+          "required": 0.15,
+          "semantic": 0.4
+        }
+      ],
+      "manifest": "d1cac99f6b5002e1c5c1a8fbb46fc3e8c5c7824d7058366a7d45c9dbfc81b143",
+      "objective": "macro_ndcg10",
+      "seed": 27041
+    },
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "selected": 0,
+    "train_queries": 60,
+    "validation": {
+      "B0": {
+        "ndcg10": 0.91519843,
+        "precision5": 0.97
+      },
+      "B1": {
+        "ndcg10": 1.0,
+        "precision5": 1.0
+      },
+      "B3": {
+        "ndcg10": 1.0,
+        "precision5": 1.0
+      }
+    },
+    "validation_queries": 20,
+    "validation_trials": [
+      {
+        "ndcg10": 1.0,
+        "precision5": 1.0
+      },
+      {
+        "ndcg10": 1.0,
+        "precision5": 1.0
+      },
+      {
+        "ndcg10": 1.0,
+        "precision5": 1.0
+      },
+      {
+        "ndcg10": 0.97106533,
+        "precision5": 1.0
+      }
+    ],
+    "version": "career-hybrid-v1",
+    "weights": {
+      "interest": 0.1,
+      "lexical": 0.1,
+      "preferred": 0.15,
+      "required": 0.3,
+      "semantic": 0.35
+    }
+  },
+  "sha256": "8c00eba241fa2d8b81dc1b331cdd92964dc9e07bc22e5a83d310d251eda23585"
+}

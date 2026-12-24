@@ -1,0 +1,13 @@
+{
+  "seed": 27041,
+  "manifest": "d1cac99f6b5002e1c5c1a8fbb46fc3e8c5c7824d7058366a7d45c9dbfc81b143",
+  "objective": "macro_ndcg10",
+  "b0": {"lexical": 1.0},
+  "b1": {"semantic": 0.5, "required": 0.3, "preferred": 0.2},
+  "grid": [
+    {"semantic": 0.35, "lexical": 0.1, "required": 0.30, "preferred": 0.15, "interest": 0.10},
+    {"semantic": 0.20, "lexical": 0.2, "required": 0.30, "preferred": 0.20, "interest": 0.10},
+    {"semantic": 0.15, "lexical": 0.1, "required": 0.40, "preferred": 0.25, "interest": 0.10},
+    {"semantic": 0.40, "lexical": 0.3, "required": 0.15, "preferred": 0.05, "interest": 0.10}
+  ]
+}
