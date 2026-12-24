@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr("")
     app_origin: str = "http://localhost:8000"
     object_root: str = "artifacts/private"
+    retention_days: int=Field(default=30,ge=1,le=90)
+    extraction_url: str=''
+    extraction_model: str=''
+    extraction_key: SecretStr=SecretStr('')
 
     @model_validator(mode="after")
     def reject_unsafe_production_settings(self) -> Settings:
@@ -56,4 +60,10 @@ class Settings(BaseSettings):
             not self.oidc_client_id or not self.oidc_issuer.startswith("https://")
         ):
             raise ValueError("OIDC requires an HTTPS issuer and client ID")
+        if self.extraction_url:
+            endpoint=urlsplit(self.extraction_url)
+            if (endpoint.scheme!='https' or not endpoint.hostname or endpoint.username or
+                endpoint.query or endpoint.fragment or not self.extraction_model or
+                not self.extraction_key.get_secret_value()):
+                raise ValueError('Configure an approved HTTPS endpoint, pinned model and key')
         return self

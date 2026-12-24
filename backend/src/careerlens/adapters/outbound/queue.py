@@ -53,20 +53,22 @@ class JobRepository:
         ).first()
         return job(row) if row else None
 
-    def claim(self) -> Lease | None:
+    def claim(self,kind: str='test') -> Lease | None:
+        if kind not in ('test','extract'):
+            raise ValueError('Unregistered handler')
         self.db.execute(
             text("""UPDATE jobs SET state='failed',failure='lease_expired',
-            fence=NULL,lease_until=NULL WHERE kind='test' AND state='running'
-            AND lease_until<=now() AND attempts=3""")
+            fence=NULL,lease_until=NULL WHERE kind=:kind AND state='running'
+            AND lease_until<=now() AND attempts=3"""),dict(kind=kind)
         )
         row = self.db.execute(
             text("""WITH candidate AS (
-            SELECT id FROM jobs WHERE kind='test' AND attempts<3 AND
+            SELECT id FROM jobs WHERE kind=:kind AND attempts<3 AND
             ((state='queued' AND available_at<=now()) OR (state='running' AND lease_until<=now()))
             ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED)
             UPDATE jobs SET state='running', attempts=attempts+1, fence=gen_random_uuid(),
             lease_until=clock_timestamp()+interval '30 seconds',failure=NULL
-            WHERE id IN (SELECT id FROM candidate) RETURNING id,fence""")
+            WHERE id IN (SELECT id FROM candidate) RETURNING id,fence"""),dict(kind=kind)
         ).first()
         return Lease(row.id, row.fence) if row else None
 

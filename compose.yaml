@@ -42,6 +42,7 @@ services:
       OIDC_ISSUER: ${OIDC_ISSUER:-}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
       OBJECT_ROOT: /app/private
     volumes: ["private_objects:/app/private"]
     ports:
@@ -61,6 +62,9 @@ services:
       dockerfile: Dockerfile
     command: ["uv", "run", "--frozen", "python", "-m", "careerlens.worker"]
     environment:
+      EXTRACTION_URL: ${EXTRACTION_URL:-}
+      EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
+      EXTRACTION_KEY: ${EXTRACTION_KEY:-}
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql://${POSTGRES_USER:-careerlens}:${POSTGRES_PASSWORD:?Copy .env.example to .env and set a local-only password}@postgres:5432/${POSTGRES_DB:-careerlens}
