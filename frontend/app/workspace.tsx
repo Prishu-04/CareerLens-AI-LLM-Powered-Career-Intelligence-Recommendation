@@ -26,43 +26,44 @@ function RoleCard({ role, rank, score, actions }: { role: Role; rank?: number; s
 
 export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
   const pathname = usePathname(); const searchParams = useSearchParams(); const router = useRouter();
-  const path = forcedPath ?? pathname; const parts = path.split("/").filter(Boolean); const route = parts[0] ?? "home"; const id = parts[1] ? decodeURIComponent(parts[1]) : ""; const segment = parts[1] ?? "";
+  const path = forcedPath ?? pathname; const parts = path.split("/").filter(Boolean); const route = parts[0] ?? "home"; const id = parts[1] ? decodeURIComponent(parts[1]) : ""; const searchParamsKey = searchParams.toString();
   const [data, setData] = useState<unknown>(null); const [me, setMe] = useState<Me | null>(null); const [csrf, setCsrf] = useState(""); const [error, setError] = useState(""); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [toast, setToast] = useState(""); const [query, setQuery] = useState(searchParams.get("q") ?? ""); const [search, setSearch] = useState(searchParams.get("q") ?? ""); const [consent, setConsent] = useState(false);
   const isDemo = route === "demo"; const isProtected = protectedRoutes.has(path);
   const load = useCallback(async (signal?: AbortSignal) => {
+    const loadParts = path.split("/").filter(Boolean); const loadRoute = loadParts[0] ?? "home"; const loadId = loadParts[1] ? decodeURIComponent(loadParts[1]) : ""; const loadSegment = loadParts[1] ?? ""; const loadParams = new URLSearchParams(searchParamsKey); const loadProtected = protectedRoutes.has(path);
     setLoading(true); setError("");
     try {
       let requestCsrf = csrf;
-      if (isProtected) {
+      if (loadProtected) {
         const who = await api<Me>("/me", { signal }); setMe(who); setCsrf(who.csrf); requestCsrf = who.csrf;
       }
       let result: unknown = null;
       if (path === "/demo/entry-sheet") result = await api<unknown>("/demo/essays", { signal });
-      else if (path === "/demo/skill-gap") { const roles = await api<Role[]>("/roles?limit=50", { signal }); const selected = searchParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/demo/skill-gap?role_id=${encodeURIComponent(selected)}&synthetic=true`, { signal }) : null }; }
+      else if (path === "/demo/skill-gap") { const roles = await api<Role[]>("/roles?limit=50", { signal }); const selected = loadParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/demo/skill-gap?role_id=${encodeURIComponent(selected)}&synthetic=true`, { signal }) : null }; }
       else if (path === "/demo") {
         const [metrics, profile, roles] = await Promise.all([
           api<Schema["DemoMetrics"]>("/demo/dashboard", { signal }), api<Profile>("/demo/profile?synthetic=true", { signal }), api<Ranking>("/demo/recommendations", { method: "POST", body: { synthetic: true, limit: 6 }, signal }),
         ]); result = { metrics, profile, ranking: roles };
-      } else if (route === "dashboard") { const [dash, profile] = await Promise.all([api<Dashboard>("/dashboard", { signal }), api<Profile>("/profile", { signal })]); result = { dash, profile }; }
-      else if (route === "profile") { const [profile, features] = await Promise.all([api<Profile>("/profile", { signal }), api<Schema["Features"]>("/features", { signal })]); result = { profile, features }; }
-      else if (route === "roles") { const filters = new URLSearchParams(searchParams.toString()); filters.set("q", search); filters.set("limit", "30"); result = id ? await api<Role>(`/roles/${encodeURIComponent(id)}`, { signal }) : await api<Role[]>(`/roles?${filters}`, { signal }); }
-      else if (route === "recommendations") result = await api<Ranking>("/recommendations", { method: "POST", body: { limit: 20 }, csrf: requestCsrf, signal });
-      else if (route === "skill-gap") { const roles = await api<Role[]>("/roles?limit=50", { signal }); const selected = searchParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/skill-gap?role_id=${encodeURIComponent(selected)}`, { signal }) : null }; }
-      else if (route === "companies") { const filters = new URLSearchParams(searchParams.toString()); filters.set("limit", "50"); if (id) result = await api<Insight>(`/companies/${encodeURIComponent(id)}/insights?${filters}`, { signal }); else { filters.set("q", search); result = await api<Company[]>(`/companies?${filters}`, { signal }); } }
-      else if (route === "compare") { const ids = (searchParams.get("companies") ?? "").split(",").filter(Boolean).slice(0, 3); const companies = await api<Company[]>("/companies?limit=50", { signal }); const filters = new URLSearchParams(searchParams.toString()); filters.delete("companies"); for (const id of ids) filters.append("company_ids", id); result = { companies, comparison: ids.length ? await api<Schema["Comparison"]>(`/compare?${filters}`, { signal }) : null, selected: ids }; }
-      else if (route === "entry-sheet") {
-        if (isProtected) { const capabilities = await api<Schema["Features"]>("/features", { signal }); result = capabilities.private_essays === "enabled" ? await api<unknown>("/essays?limit=20", { signal }) : { features: capabilities }; }
+      } else if (loadRoute === "dashboard") { const [dash, profile] = await Promise.all([api<Dashboard>("/dashboard", { signal }), api<Profile>("/profile", { signal })]); result = { dash, profile }; }
+      else if (loadRoute === "profile") { const [profile, features] = await Promise.all([api<Profile>("/profile", { signal }), api<Schema["Features"]>("/features", { signal })]); result = { profile, features }; }
+      else if (loadRoute === "roles") { const filters = new URLSearchParams(searchParamsKey); filters.set("q", search); filters.set("limit", "30"); result = loadId ? await api<Role>(`/roles/${encodeURIComponent(loadId)}`, { signal }) : await api<Role[]>(`/roles?${filters}`, { signal }); }
+      else if (loadRoute === "recommendations") result = await api<Ranking>("/recommendations", { method: "POST", body: { limit: 20 }, csrf: requestCsrf, signal });
+      else if (loadRoute === "skill-gap") { const roles = await api<Role[]>("/roles?limit=50", { signal }); const selected = loadParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/skill-gap?role_id=${encodeURIComponent(selected)}`, { signal }) : null }; }
+      else if (loadRoute === "companies") { const filters = new URLSearchParams(searchParamsKey); filters.set("limit", "50"); if (loadId) result = await api<Insight>(`/companies/${encodeURIComponent(loadId)}/insights?${filters}`, { signal }); else { filters.set("q", search); result = await api<Company[]>(`/companies?${filters}`, { signal }); } }
+      else if (loadRoute === "compare") { const ids = (loadParams.get("companies") ?? "").split(",").filter(Boolean).slice(0, 3); const companies = await api<Company[]>("/companies?limit=50", { signal }); const filters = new URLSearchParams(searchParamsKey); filters.delete("companies"); for (const companyId of ids) filters.append("company_ids", companyId); result = { companies, comparison: ids.length ? await api<Schema["Comparison"]>(`/compare?${filters}`, { signal }) : null, selected: ids }; }
+      else if (loadRoute === "entry-sheet") {
+        if (loadProtected) { const capabilities = await api<Schema["Features"]>("/features", { signal }); result = capabilities.private_essays === "enabled" ? await api<unknown>("/essays?limit=20", { signal }) : { features: capabilities }; }
         else result = await api<unknown>("/demo/essays", { signal });
       }
-      else if (route === "copilot") { try { const who = await api<Me>("/me", { signal }); setMe(who); setCsrf(who.csrf); result = await api<string[]>("/chat/sessions?limit=20", { signal }); } catch (authError) { if (authError instanceof ApiFailure && authError.status === 401) result = []; else throw authError; } }
-      else if (route === "saved") result = await api<Dashboard>("/dashboard", { signal });
-      else if (route === "settings") result = await api<Schema["Features"]>("/features", { signal });
-      else if (route === "admin" && segment === "corpus") { const [corpus, events, models] = await Promise.all([api<Record<string, unknown>>("/admin/corpus?limit=20", { signal }), api<unknown[]>("/admin/corpus/events?limit=20", { signal }), api<Record<string, string>>("/admin/models", { signal })]); result = { corpus, events, models }; }
-      else if (route === "admin" && segment === "jobs") { const [jobs, metrics] = await Promise.all([api<unknown[]>("/admin/jobs?limit=30", { signal }), api<Record<string, unknown>>("/admin/metrics", { signal })]); result = { jobs, metrics }; }
+      else if (loadRoute === "copilot") { try { const who = await api<Me>("/me", { signal }); setMe(who); setCsrf(who.csrf); result = await api<string[]>("/chat/sessions?limit=20", { signal }); } catch (authError) { if (authError instanceof ApiFailure && authError.status === 401) result = []; else throw authError; } }
+      else if (loadRoute === "saved") result = await api<Dashboard>("/dashboard", { signal });
+      else if (loadRoute === "settings") result = await api<Schema["Features"]>("/features", { signal });
+      else if (loadRoute === "admin" && loadSegment === "corpus") { const [corpus, events, models] = await Promise.all([api<Record<string, unknown>>("/admin/corpus?limit=20", { signal }), api<unknown[]>("/admin/corpus/events?limit=20", { signal }), api<Record<string, string>>("/admin/models", { signal })]); result = { corpus, events, models }; }
+      else if (loadRoute === "admin" && loadSegment === "jobs") { const [jobs, metrics] = await Promise.all([api<unknown[]>("/admin/jobs?limit=30", { signal }), api<Record<string, unknown>>("/admin/metrics", { signal })]); result = { jobs, metrics }; }
       setData(result);
     } catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) { setError(errorText(e)); setData(null); } }
     finally { setLoading(false); }
-  }, [path, route, id, search, searchParams, isProtected, csrf, segment]);
+  }, [path, search, searchParamsKey, csrf]);
   // The callback starts an external fetch lifecycle and updates loading state around that request.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
@@ -115,6 +116,8 @@ function Home() {
 function SignIn() {
   const [features, setFeatures] = useState<Schema["Features"] | null>(null); const [error, setError] = useState("");
   useEffect(() => { api<Schema["Features"]>("/features").then(setFeatures).catch((e) => setError(errorText(e))); }, []);
+  // Keep browser navigation so the backend can set the HTTP-only session cookie across redirects.
+  // eslint-disable-next-line @next/next/no-html-link-for-pages
   return <main id="main" className="page-wrap"><Heading title="Sign in to your workspace" detail="Authentication is handled by the configured identity provider. CareerLens does not store access tokens in browser storage."/><div className="grid grid-two"><section className="card"><p className="eyebrow">Student access</p><h2>Continue securely</h2><p>Your session uses a protected, HTTP-only cookie. Every private request is still authorized by the backend.</p>{features?.login === "configured" ? <a className="button button-primary" href="/api/v1/auth/login">Continue to sign in</a> : <div className="notice notice-warning"><span className="notice-dot"/><p>Hosted sign-in is not configured for this environment. You can explore synthetic records without signing in.</p></div>}{error && <p role="status" className="muted">{error}</p>}</section><section className="card"><p className="eyebrow">Guest exploration</p><h2>Try the read-only demo</h2><p>Explore synthetic roles, skill comparisons, company reviews and a fictional writing example.</p><Link className="button" href="/demo">Open demo</Link></section></div></main>;
 }
 
