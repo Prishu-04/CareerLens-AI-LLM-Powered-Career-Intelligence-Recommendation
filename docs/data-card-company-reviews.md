@@ -3,8 +3,8 @@
 ## Source and scope
 
 All records are fictional generator output (`synthetic-v1`, seed 27041), under
-`LicenseRef-CareerLens-Synthetic-Internal`. The 20 fictional companies have 50
-reviews each, with generated dates from 2016 through 2025. These records do not
+`LicenseRef-CareerLens-Synthetic-Internal`. The 20 fictional companies have 25
+reviews each (500 total), with generated dates from 2016 through 2025. These records do not
 describe real employers or people. No external review source is currently
 ingested. The database stores source URI, license, attribution, version, and date
 with each review.
