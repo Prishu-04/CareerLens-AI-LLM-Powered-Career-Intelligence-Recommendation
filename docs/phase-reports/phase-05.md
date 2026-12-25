@@ -22,12 +22,14 @@
 
 - `python -m uv run ruff check src tests scripts`: passed.
 - `python -m uv run mypy src/careerlens/company_analysis.py src/careerlens/adapters/inbound/api/v1/companies.py src/careerlens/worker.py`: passed.
-- `python -m uv run pytest -q`: 44 passed, 17 skipped. The skipped tests need
-  PostgreSQL when run on the host without `DATABASE_URL`.
-- Full database-backed run in a disposable `careerlens_test` database: 60
+- Host `python -m uv run --locked pytest -q`: 45 passed, 20 skipped. The
+  PostgreSQL-dependent tests skip when the host has no `DATABASE_URL`.
+- Full database-backed run in a disposable `careerlens_test` database: 64
   passed, one environment-sensitive production-settings test excluded from that
   run and passed separately. The separate PostgreSQL/Redis readiness integration
-  test also passed.
+  test also passed. Phase 5 route tests cover common source/date filters,
+  comparison alignment, low-sample suppression, admin refresh permissions and
+  enqueueing, and withdrawal invalidation.
 - Docker Compose API, worker, web, PostgreSQL, and Redis started healthy. The
   web build and `/health/live`, `/health/ready`, and web-shell smoke checks
   passed. The migration reached `006_company_analysis`; the main local corpus
@@ -42,9 +44,10 @@
 
 ## Remaining validation
 
-- PostgreSQL-backed suite, migration, corpus, service readiness, and worker job
-  execution were verified in Compose. There are still no dedicated automated
-  Phase 5 route permission, filter, and withdrawal tests in the repository.
+- PostgreSQL-backed suite, migration, corpus, service readiness, route filters,
+  permissions, withdrawal invalidation, and worker job execution were verified
+  in Compose. The worker now waits for the company-analysis migration columns
+  before claiming jobs.
 - The sentiment model's perfect synthetic validation score is expected from
   explicit generator vocabulary. It should not be presented as a production
   quality estimate.

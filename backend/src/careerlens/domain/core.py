@@ -47,6 +47,11 @@ class LoginFlow:
 
 
 class Failure(StrEnum):
+    TIMEOUT = "provider_timeout"
+    QUOTA = "provider_quota"
+    ROLE = "stale_role"
+    CONSENT = "consent_required"
+    BUDGET = "token_budget"
     PROVIDER = "provider_unavailable"
     OUTPUT = "invalid_output"
     SOURCE = "invalid_source"

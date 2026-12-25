@@ -68,6 +68,9 @@ services:
       EXTRACTION_URL: ${EXTRACTION_URL:-}
       EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
       EXTRACTION_KEY: ${EXTRACTION_KEY:-}
+      ESSAY_OPENAI_KEY: ${ESSAY_OPENAI_KEY:-}
+      ESSAY_PROVIDER_APPROVED: ${ESSAY_PROVIDER_APPROVED:-false}
+      ESSAY_MODEL: ${ESSAY_MODEL:-}
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql://${POSTGRES_USER:-careerlens}:${POSTGRES_PASSWORD:?Copy .env.example to .env and set a local-only password}@postgres:5432/${POSTGRES_DB:-careerlens}

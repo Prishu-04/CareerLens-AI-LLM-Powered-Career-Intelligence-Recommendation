@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     extraction_url: str = ""
     extraction_model: str = ""
     extraction_key: SecretStr = SecretStr("")
+    essay_provider_approved: bool = False
+    essay_model: str = Field(default="", pattern=r"^[a-zA-Z0-9._-]{0,100}$")
+    essay_openai_key: SecretStr = SecretStr("")
 
     @model_validator(mode="after")
     def reject_unsafe_production_settings(self) -> Settings:

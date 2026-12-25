@@ -54,7 +54,7 @@ class JobRepository:
         return job(row) if row else None
 
     def claim(self, kind: str = "test") -> Lease | None:
-        if kind not in ("test", "extract"):
+        if kind not in ("test", "extract", "essay"):
             raise ValueError("Unregistered handler")
         self.db.execute(
             text("""UPDATE jobs SET state='failed',failure='lease_expired',
@@ -93,7 +93,8 @@ class JobRepository:
                 text(
                     """UPDATE jobs SET fence=NULL,lease_until=NULL,
             failure=:failure, state=CASE WHEN CAST(:failure AS text) IS NULL THEN 'succeeded'
-            WHEN :failure='temporary' AND attempts<3 THEN 'queued' ELSE 'failed' END,
+            WHEN :failure IN ('temporary','provider_timeout') AND attempts<3
+            THEN 'queued' ELSE 'failed' END,
             available_at=now()+power(2,attempts)*interval '1 second' WHERE """
                     + LIVE
                 ),
