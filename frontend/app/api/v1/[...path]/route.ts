@@ -12,7 +12,7 @@ const allowed: Array<[string, RegExp]> = [
   ["POST", /^uploads$/], ["GET", /^uploads\/[A-Za-z0-9-]+(?:\/claims)?$/], ["POST", /^uploads\/[A-Za-z0-9-]+\/extract$/], ["DELETE", /^uploads\/[A-Za-z0-9-]+$/],
   ["GET", /^essays$/], ["POST", /^essays$/], ["GET", /^essays\/[A-Za-z0-9-]+$/], ["PUT", /^essays\/[A-Za-z0-9-]+$/], ["DELETE", /^essays\/[A-Za-z0-9-]+$/], ["POST", /^essays\/[A-Za-z0-9-]+\/analyze$/],
   ["GET", /^chat\/sessions$/], ["POST", /^chat\/sessions$/], ["GET", /^chat\/sessions\/[A-Za-z0-9-]+(?:\/messages)?$/], ["POST", /^chat\/sessions\/[A-Za-z0-9-]+\/messages$/], ["DELETE", /^chat\/sessions\/[A-Za-z0-9-]+$/],
-  ["GET", /^jobs\/[A-Za-z0-9-]+$/], ["GET", /^deletions\/[A-Za-z0-9-]+$/], ["DELETE", /^me$/], ["POST", /^auth\/(login|logout)$/], ["GET", /^auth\/callback$/],
+  ["GET", /^jobs\/[A-Za-z0-9-]+$/], ["GET", /^deletions\/[A-Za-z0-9-]+$/], ["DELETE", /^me$/], ["GET", /^auth\/login$/], ["POST", /^auth\/logout$/], ["GET", /^auth\/callback$/],
   ["GET", /^admin\/(corpus|corpus\/events|jobs|metrics|models)$/], ["POST", /^admin\/corpus\/(import|reindex)$/], ["POST", /^admin\/corpus\/[A-Za-z0-9._-]+\/withdraw$/], ["POST", /^admin\/companies\/[A-Za-z0-9._-]+\/refresh$/], ["POST", /^admin\/reviews\/[A-Za-z0-9._-]+\/withdraw$/],
 ];
 

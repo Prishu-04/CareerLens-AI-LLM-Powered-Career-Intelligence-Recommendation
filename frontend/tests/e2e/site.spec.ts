@@ -62,16 +62,15 @@ test("protected views show backend authorization expiry clearly", async ({ page 
 
 test("sign-in reflects actual backend identity configuration", async ({ page }) => {
   await page.goto("/sign-in");
-  const configured = await page.getByRole("button", { name: "Continue to sign in" }).count();
-  if (configured) await expect(page.getByRole("button", { name: "Continue to sign in" })).toBeEnabled();
+  const configured = page.getByRole("link", { name: "Continue to sign in" });
+  if (await configured.count()) await expect(configured).toBeEnabled();
   else await expect(page.getByText(/sign-in is not configured/i)).toBeVisible();
 });
 
 test("signed-in student can save roles, rate relevance, write an entry sheet and use private chat", async ({ page }) => {
   await page.goto("/sign-in");
   const signIn = page.getByRole("link", { name: "Continue to sign in" });
-  await expect(signIn.or(page.getByText(/sign-in is not configured/i))).toBeVisible();
-  test.skip(!(await signIn.count()), "This backend has no identity provider configured.");
+  await expect(signIn).toBeVisible();
   await signIn.click();
   await expect(page).toHaveURL(/\/dashboard$/,{timeout:10_000});
   await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
