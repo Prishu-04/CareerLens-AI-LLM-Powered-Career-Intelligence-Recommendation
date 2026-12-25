@@ -42,7 +42,7 @@ services:
       LOCAL_DEV_IDENTITY_ENABLED: ${LOCAL_DEV_IDENTITY_ENABLED:-false}
       SESSION_SECRET: ${SESSION_SECRET:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8000}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
       OIDC_ISSUER: ${OIDC_ISSUER:-}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
@@ -89,7 +89,7 @@ services:
       OBJECT_ROOT: /app/private
       SESSION_SECRET: ${SESSION_SECRET:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8000}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
     volumes:
       - private_objects:/app/private
       - ./backend/artifacts/minilm:/app/artifacts/minilm:ro

@@ -43,7 +43,7 @@ async function forward(request: Request, context: Context) {
     for (const cookie of upstream.headers.getSetCookie?.() ?? []) out.append("set-cookie", cookie);
     const location = out.get("location");
     if (location) {
-      try { const target = new URL(location, base); if (target.origin === new URL(base).origin) out.set("location", `${target.pathname}${target.search}${target.hash}`); }
+      try { const target = new URL(location, base); if (target.origin === new URL(base).origin) out.set("location", target.pathname === "/api/v1/me" ? "/dashboard" : `${target.pathname}${target.search}${target.hash}`); }
       catch { out.delete("location"); }
     }
     return new Response(upstream.body, { status: upstream.status, headers: out });
