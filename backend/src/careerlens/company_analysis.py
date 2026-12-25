@@ -31,12 +31,18 @@ def analysis(rows: list[tuple[str, str, str, date]]) -> dict[str, object]:
     ]
     vector = TfidfVectorizer(ngram_range=(1, 2), min_df=1, stop_words="english")
     x = vector.fit_transform(texts)
-    model = LogisticRegression(max_iter=500, random_state=27041, class_weight="balanced").fit(x, y)
     terms = vector.get_feature_names_out()
     themes = []
-    for label, weights in zip(model.classes_, model.coef_, strict=True):
-        top = weights.argsort()[-5:][::-1]
-        themes.append({"sentiment": str(label), "terms": [str(terms[i]) for i in top]})
+    if len(set(y)) > 1:
+        model = LogisticRegression(
+            max_iter=500, random_state=27041, class_weight="balanced"
+        ).fit(x, y)
+        weights_by_class = model.coef_
+        if len(model.classes_) == 2 and weights_by_class.shape[0] == 1:
+            weights_by_class = [-weights_by_class[0], weights_by_class[0]]
+        for label, weights in zip(model.classes_, weights_by_class, strict=True):
+            top = weights.argsort()[-5:][::-1]
+            themes.append({"sentiment": str(label), "terms": [str(terms[i]) for i in top]})
     return {
         "count": len(rows),
         "distribution": dict(Counter(y)),

@@ -25,8 +25,9 @@ def company_routes(
         sql = """SELECT r.id,r.company_id,r.body,r.reviewed_at,r.source_id,s.uri,s.license,
           s.attribution,s.version FROM reviews r JOIN source_documents s ON s.id=r.source_id
           WHERE r.synthetic AND r.withdrawn_at IS NULL
-          AND (:company IS NULL OR r.company_id=:company)
-          AND (:start IS NULL OR r.reviewed_at>=:start) AND (:end IS NULL OR r.reviewed_at<=:end)
+          AND (CAST(:company AS text) IS NULL OR r.company_id=CAST(:company AS text))
+          AND (CAST(:start AS date) IS NULL OR r.reviewed_at>=CAST(:start AS date))
+          AND (CAST(:end AS date) IS NULL OR r.reviewed_at<=CAST(:end AS date))
           AND (:source='' OR s.id=:source OR s.uri=:source) ORDER BY r.reviewed_at,r.id"""
         with engine.connect() as db:
             return (

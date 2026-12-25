@@ -7,6 +7,13 @@ def test_analysis_counts_and_hides_no_rows():
     assert analysis([])["count"] == 0
 
 
+def test_analysis_handles_single_class_filtered_slice():
+    result = analysis([("one", "fictional", "clear planning", date(2024, 1, 1))])
+    assert result["count"] == 1
+    assert result["distribution"] == {"positive": 1}
+    assert result["themes"] == []
+
+
 def test_analysis_produces_dates_distribution_and_themes():
     rows = [
         (str(i), "fictional", f"team {tone} planning", date(2024, 1, i + 1))
