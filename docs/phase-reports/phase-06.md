@@ -4,6 +4,7 @@ Local functionality passed. Independent human evaluation and a live provider com
 
 ## Local evidence
 
+- Repeated the full demo on the rebuilt API and worker images without source mounts. It succeeded in one attempt. The live OpenAPI document matched the type generation input. API liveness, readiness and web smoke checks returned HTTP 200.
 - A separate production-settings TestClient check returned 200 for the fixed demo and 404 for private creation and analysis. No hosted deployment was used.
 - Applied `007_essays` to a fresh disposable PostgreSQL/pgvector database and upgraded the Compose database from `006_company_analysis`. Seed replay inserted zero duplicate sources.
 - With disposable PostgreSQL and Redis, `python -m uv run --locked pytest -q --tb=short` in `backend` passed 87 tests with zero skips. Coverage includes owner isolation, CSRF, replay conflicts, stale targets, updates, deletion, worker consent rechecks, a forged response, prompt injection, bounds, exact offsets, retries, quota and rate limits.
