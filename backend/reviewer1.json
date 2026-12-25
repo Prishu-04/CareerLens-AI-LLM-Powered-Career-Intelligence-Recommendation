@@ -1,0 +1,37 @@
+{
+  "parser": {
+    "specificity": null,
+    "evidence": null,
+    "relevance": null,
+    "structure": null,
+    "clarity": null
+  },
+  "motivation": {
+    "specificity": null,
+    "evidence": null,
+    "relevance": null,
+    "structure": null,
+    "clarity": null
+  },
+  "vague": {
+    "specificity": null,
+    "evidence": null,
+    "relevance": null,
+    "structure": null,
+    "clarity": null
+  },
+  "check": {
+    "specificity": null,
+    "evidence": null,
+    "relevance": null,
+    "structure": null,
+    "clarity": null
+  },
+  "instruction": {
+    "specificity": null,
+    "evidence": null,
+    "relevance": null,
+    "structure": null,
+    "clarity": null
+  }
+}
