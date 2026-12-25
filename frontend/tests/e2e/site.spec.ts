@@ -76,7 +76,7 @@ test("signed-in student can save roles, rate relevance, write an entry sheet and
   await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
 
   await page.goto("/profile");
-  await page.getByLabel("Add an interest or role family").fill("Frontend engineering");
+  await page.getByLabel("Add an interest or role family").fill(`Frontend engineering ${Date.now()}`);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Profile preferences saved.")).toBeVisible();
@@ -98,7 +98,8 @@ test("signed-in student can save roles, rate relevance, write an entry sheet and
   await expect(page.getByText("Draft created.")).toBeVisible();
   await page.getByRole("button", { name: "Analyze draft" }).click();
   await expect(page.getByRole("heading", { name: "Actionable feedback" })).toBeVisible();
-  await expect(page.getByText(/rubric|No analysis yet/i).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("status").filter({ hasText: /Analysis job .*: succeeded/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "clarity" })).toBeVisible();
 
   await page.goto("/copilot");
   await page.getByLabel("Your question").fill("What evidence describes backend role requirements?");
