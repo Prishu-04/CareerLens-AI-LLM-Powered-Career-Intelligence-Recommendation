@@ -189,6 +189,9 @@ def test_demo(stack, monkeypatch):
 @pytest.mark.parametrize("failure", ["provider_timeout", "quota", "unsupported_output"])
 def test_provider(stack, failure):
     engine, _, _, settings = stack
+    settings = settings.model_copy(
+        update={"daily_llm_budget": 100000, "user_daily_llm_budget": 100000}
+    )
     service = SqlCopilot(engine, settings, FixtureEncoder)
 
     def reply(request):

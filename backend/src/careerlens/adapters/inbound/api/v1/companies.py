@@ -68,7 +68,12 @@ def company_routes(
     Write = Annotated[Actor, Depends(mutation)]
 
     def query(
-        company: str | None, source: str, start: date | None, end: date | None
+        company: str | None,
+        source: str,
+        start: date | None,
+        end: date | None,
+        offset: int,
+        limit: int,
     ) -> Sequence[RowMapping]:
         if start and end and start > end:
             raise HTTPException(422, "start must not follow end")
@@ -81,10 +86,21 @@ def company_routes(
           AND (CAST(:company AS text) IS NULL OR r.company_id=CAST(:company AS text))
           AND (CAST(:start AS date) IS NULL OR r.reviewed_at>=CAST(:start AS date))
           AND (CAST(:end AS date) IS NULL OR r.reviewed_at<=CAST(:end AS date))
-          AND (:source='' OR s.id=:source OR s.uri=:source) ORDER BY r.reviewed_at,r.id"""
+          AND (:source='' OR s.id=:source OR s.uri=:source)
+          ORDER BY r.reviewed_at,r.id LIMIT :limit OFFSET :offset"""
         with engine.connect() as db:
             return (
-                db.execute(text(sql), dict(company=company, source=source, start=start, end=end))
+                db.execute(
+                    text(sql),
+                    dict(
+                        company=company,
+                        source=source,
+                        start=start,
+                        end=end,
+                        offset=offset,
+                        limit=limit,
+                    ),
+                )
                 .mappings()
                 .all()
             )
@@ -117,8 +133,10 @@ def company_routes(
         source: str = "",
         start: date | None = None,
         end: date | None = None,
+        offset: Offset = 0,
+        limit: Limit = 20,
     ) -> dict[str, object]:
-        rows = query(company_id, source, start, end)
+        rows = query(company_id, source, start, end, offset, limit)
         if not rows:
             with engine.connect() as db:
                 exists = db.scalar(

@@ -1,6 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -12,7 +14,7 @@ from careerlens.adapters.outbound.workspace import sweep
 from careerlens.composition import build_app
 from careerlens.config import Settings
 from tests.integration.test_copilot import FixtureEncoder
-from tests.integration.test_resume import engine,workspace as resume_workspace  # noqa: F401
+from tests.integration.test_resume import engine  # noqa: F401
 
 API = "/api/v1"
 ME = API + "/me"
@@ -22,8 +24,35 @@ CHAT = API + "/chat/sessions"
 ESSAY = API + "/essays"
 
 
-def test_guest_admin_contract(engine, workspace):  # noqa: F811
-    me, guest, _ = workspace
+@pytest.fixture
+def resume_workspace(engine, tmp_path):  # noqa: F811
+    app = build_app(
+        Settings(app_env="test", local_dev_identity_enabled=True, object_root=str(tmp_path))
+    )
+
+    def login():
+        client = TestClient(app, base_url="http://localhost:8000")
+        token = uuid4().hex
+        with app.state.database() as uow:
+            uow.sessions.issue(
+                "local:development", uuid4().hex, sha256(token.encode()).hexdigest(), "csrf"
+            )
+        client.cookies.set("session", token)
+        client.headers.update(
+            {
+                "Origin": "http://localhost:8000",
+                "X-CSRF-Token": "csrf",
+                "Idempotency-Key": uuid4().hex,
+            }
+        )
+        return client
+
+    yield login(), login(), app.state.objects
+    app.state.database.engine.dispose()
+
+
+def test_guest_admin_contract(engine, resume_workspace):  # noqa: F811
+    me, guest, _ = resume_workspace
     guest.cookies.clear()
     assert guest.get("/health/ready").status_code == 200
     assert guest.get(DASH).status_code == 401
@@ -244,6 +273,15 @@ def test_production_contract():
         )
     )
     paths = app.openapi()["paths"]
-    assert all("post" not in methods for path, methods in paths.items() if "/admin/" in path)
+    assert "/api/v1/admin/corpus/import" in paths
     assert ESSAY not in paths
-    assert TestClient(app).get(API + "/features").json()["private_essays"] == "disabled"
+    client = TestClient(app)
+    assert client.get(API + "/features").json()["private_essays"] == "disabled"
+    assert (
+        client.post(
+            API + "/admin/corpus/import",
+            json={"version": "synthetic-v1"},
+            headers={"Idempotency-Key": "disabled"},
+        ).status_code
+        == 401
+    )

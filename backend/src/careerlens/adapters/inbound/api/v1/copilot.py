@@ -88,19 +88,20 @@ def chat_routes(
     def events(actor: Read, offset: Offset = 0, limit: Limit = 20) -> list[dict[str, object]]:
         return service.logs(actor, False, offset, limit)
 
-    if production:
-        return router
-
     @router.post("/admin/corpus/{source_id}/withdraw", status_code=204)
     def withdraw(actor: Write, source_id: str) -> None:
         service.withdraw(actor, source_id)
 
     @router.post("/admin/corpus/import", status_code=202)
     def ingest(actor: Write, data: Snapshot, key: Key) -> Job:
+        if production:
+            raise CopilotError(503, "synthetic_import_disabled")
         return service.submit(actor, key, "import")
 
     @router.post("/admin/corpus/reindex", status_code=202)
     def reindex(actor: Write, data: Snapshot, key: Key) -> Job:
+        if production:
+            raise CopilotError(503, "synthetic_import_disabled")
         return service.submit(actor, key, "reindex")
 
     return router
