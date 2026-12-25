@@ -1,10 +1,10 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date
-from typing import Annotated
-from uuid import uuid4
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import Engine, text
+from sqlalchemy.engine import RowMapping
 
 from careerlens.company_analysis import analysis
 from careerlens.domain.core import Actor
@@ -17,7 +17,9 @@ def company_routes(
     Read = Annotated[Actor, Depends(reader)]
     Write = Annotated[Actor, Depends(mutation)]
 
-    def query(company: str | None, source: str, start: date | None, end: date | None):
+    def query(
+        company: str | None, source: str, start: date | None, end: date | None
+    ) -> Sequence[RowMapping]:
         if start and end and start > end:
             raise HTTPException(422, "start must not follow end")
         sql = """SELECT r.id,r.company_id,r.body,r.reviewed_at,r.source_id,s.uri,s.license,
@@ -63,11 +65,14 @@ def company_routes(
                 )
             if not exists:
                 raise HTTPException(404)
+        typed_rows = [
+            (str(x["id"]), company_id, str(x["body"]), cast(date, x["reviewed_at"])) for x in rows
+        ]
         items = [
             dict(
                 id=x["id"],
                 text=x["body"],
-                date=x["reviewed_at"].isoformat(),
+                date=str(x["reviewed_at"]),
                 source=x["uri"],
                 license=x["license"],
                 attribution=x["attribution"],
@@ -75,7 +80,7 @@ def company_routes(
             )
             for x in rows
         ]
-        result = analysis([(x["id"], company_id, x["body"], x["reviewed_at"]) for x in rows])
+        result = analysis(typed_rows)
         result.update(
             company_id=company_id,
             reviews=items,
@@ -136,13 +141,21 @@ def company_routes(
                 text("SELECT 1 FROM companies WHERE id=:id AND synthetic"), {"id": company_id}
             ):
                 raise HTTPException(404)
+            existing = db.scalar(
+                text("""SELECT id FROM jobs WHERE owner_id=:owner AND idem=:idem"""),
+                {"owner": actor.id, "idem": "company-analysis:" + company_id},
+            )
+            if existing:
+                db.execute(
+                    text("DELETE FROM jobs WHERE id=:id AND state<>'running'"), {"id": existing}
+                )
             job_id = db.scalar(
                 text("""INSERT INTO jobs(owner_id,kind,idem,body_hash,company_id)
                 VALUES(:owner,'company_analysis',:idem,repeat('0',64),:company)
                 ON CONFLICT(owner_id,idem) DO UPDATE SET idem=excluded.idem RETURNING id"""),
                 {
                     "owner": actor.id,
-                    "idem": "company-analysis:" + company_id + ":" + uuid4().hex,
+                    "idem": "company-analysis:" + company_id,
                     "company": company_id,
                 },
             )
