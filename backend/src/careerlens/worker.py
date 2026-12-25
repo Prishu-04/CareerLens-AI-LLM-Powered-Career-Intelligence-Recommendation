@@ -8,6 +8,8 @@ from uuid import uuid4
 from sqlalchemy import inspect, text
 
 from careerlens.adapters.outbound.database import Database, engine_for
+from careerlens.adapters.outbound.essay_llm import OpenAIReviewer
+from careerlens.adapters.outbound.essays import run_essay
 from careerlens.adapters.outbound.extraction_job import run_extraction
 from careerlens.adapters.outbound.llm import StructuredSelector
 from careerlens.adapters.outbound.storage import LocalObjects
@@ -29,7 +31,7 @@ def main() -> None:
         ready = False
         if inspector.has_table("pending_object_deletes") and inspector.has_table("jobs"):
             columns = {column["name"] for column in inspector.get_columns("jobs")}
-            ready = "company_id" in columns
+            ready = {"company_id", "essay_id"} <= columns
         if ready:
             break
         logger.info("waiting_for_migration")
@@ -103,6 +105,13 @@ def main() -> None:
         if settings.extraction_url
         else None
     )
+    reviewer = (
+        OpenAIReviewer(settings)
+        if settings.essay_provider_approved
+        and settings.essay_model
+        and settings.essay_openai_key.get_secret_value()
+        else None
+    )
     logger.info("resume_worker_ready")
     next_cleanup = 0.0
     while True:
@@ -110,6 +119,9 @@ def main() -> None:
             sweep(engine, objects)
             next_cleanup = time.monotonic() + 60
         processed = run_extraction(engine, objects, provider)
+        if run_essay(engine, reviewer):
+            processed = True
+            logger.info("essay_job_transition")
         company_processed = company_analysis_job()
         if company_processed:
             logger.info("company_analysis_job_transition")

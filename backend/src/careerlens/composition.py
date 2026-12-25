@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from careerlens.adapters.inbound.api.v1.access import routes
 from careerlens.adapters.inbound.api.v1.health import router as health_router
 from careerlens.adapters.outbound.database import Database, engine_for
+from careerlens.adapters.outbound.essays import SqlDrafts
 from careerlens.adapters.outbound.identity import OIDC, LocalIdentity
 from careerlens.adapters.outbound.readiness import InfrastructureReadinessAdapter
 from careerlens.adapters.outbound.recommendations import SqlRecommendations
@@ -55,6 +56,7 @@ def build_app(
             identity,
             workspace,
             SqlRecommendations(app.state.database.engine),
+            SqlDrafts(app.state.database.engine),
         )
     )
     return app

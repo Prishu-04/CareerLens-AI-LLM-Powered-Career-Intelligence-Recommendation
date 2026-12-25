@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
+from careerlens.application.ports.essay import DraftError
 from careerlens.application.use_cases.check_readiness import CheckReadiness
 from careerlens.config import Settings
 from careerlens.domain.core import InvalidIdentity
@@ -60,6 +61,10 @@ def create_app(
             },
         )
         return response
+
+    @application.exception_handler(DraftError)
+    async def draft_error(request: Request, exc: DraftError) -> JSONResponse:
+        return error_response(request, exc.status, exc.code, exc.code.replace("_", " "))
 
     @application.exception_handler(ResumeError)
     async def resume_error(request: Request, exc: ResumeError) -> JSONResponse:

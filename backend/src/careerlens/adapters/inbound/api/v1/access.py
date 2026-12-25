@@ -9,6 +9,7 @@ from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field
 
 from careerlens.application.ports.core import Identity, Transactions
+from careerlens.application.ports.essay import Drafts
 from careerlens.application.ports.ranking import Recommendations
 from careerlens.application.ports.resume import Workspace
 from careerlens.config import Settings
@@ -16,6 +17,7 @@ from careerlens.domain.core import Actor, Job, LoginFlow, ReplayConflict, Role
 
 from ..schemas.health import ErrorEnvelope
 from .companies import company_routes
+from .essays import essay_routes
 from .ranking import ranking_routes
 from .resume import resume_routes
 
@@ -41,6 +43,7 @@ def routes(
     identity: Identity | None,
     workspace: Workspace,
     recommendations: Recommendations,
+    essays: Drafts,
 ) -> APIRouter:
     router = APIRouter(
         prefix="/api/v1",
@@ -174,6 +177,7 @@ def routes(
         resume_routes(workspace, reader, mutation, settings.app_env == "production")
     )
     router.include_router(ranking_routes(recommendations, reader, mutation))
+    router.include_router(essay_routes(essays, reader, mutation, settings.app_env))
     if hasattr(tx, "engine"):
         router.include_router(company_routes(tx.engine, reader, mutation))
     return router
