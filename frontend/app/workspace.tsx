@@ -60,7 +60,7 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
       setData(result);
     } catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) { setError(errorText(e)); setData(null); } }
     finally { setLoading(false); }
-  }, [path, route, id, search, searchParams, isProtected, csrf, parts]);
+  }, [path, route, id, search, searchParams, isProtected, csrf, parts[1]]);
   // The callback starts an external fetch lifecycle and updates loading state around that request.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
@@ -74,7 +74,8 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
   if (route === "sign-in") return <SignIn />;
   if (route === "methodology") return <Methodology />;
   if (route === "privacy") return <Privacy />;
-  if (loading) return <main id="main" className="page-wrap"><div className="page-heading"><div><p className="eyebrow">Loading workspace</p><h1>{currentLabel}</h1></div></div><div className="grid"><div className="skeleton"/><div className="skeleton"/><div className="skeleton"/></div><p className="screen-reader-only" role="status">Loading {currentLabel}</p></main>;
+  const staleView = route === "roles" && id && !record(data).role_id || route === "companies" && id && !record(data).company_id;
+  if (loading || staleView) return <main id="main" className="page-wrap"><div className="page-heading"><div><p className="eyebrow">Loading workspace</p><h1>{currentLabel}</h1></div></div><div className="grid"><div className="skeleton"/><div className="skeleton"/><div className="skeleton"/></div><p className="screen-reader-only" role="status">Loading {currentLabel}</p></main>;
   if (error) return <main id="main" className="page-wrap"><Heading title={currentLabel} detail={headingDetail}/><ErrorPanel error={error} retry={() => void load()}/>{error.includes("Sign in") && <p className="section"><Link className="button button-primary" href="/sign-in">Go to sign in</Link></p>}</main>;
 
   return <main id="main" className="page-wrap">

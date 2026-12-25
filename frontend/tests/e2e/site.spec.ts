@@ -13,7 +13,9 @@ test("guest can explore synthetic catalog, company evidence and grounded demo ch
   await expect(page.getByRole("heading", { name: "Explore roles" })).toBeVisible();
   const role = page.locator(".role-card h3 a").first();
   await expect(role).toBeVisible();
+  const roleTitle = await role.innerText();
   await role.click();
+  await expect(page.getByRole("heading", { name: roleTitle })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Role overview" })).toBeVisible();
   await page.goto("/companies");
   await expect(page.getByText("Fictional company", { exact: true }).first()).toBeVisible();
@@ -54,7 +56,7 @@ test("keyboard access, responsive navigation and screenshots at requested widths
 
 test("protected views show backend authorization expiry clearly", async ({ page }) => {
   await page.goto("/dashboard");
-  await expect(page.getByRole("alert")).toContainText(/session has expired|not signed in/i);
+  await expect(page.locator(".error-card")).toContainText(/session has expired|not signed in/i);
   await expect(page.getByRole("link", { name: "Go to sign in" })).toBeVisible();
 });
 

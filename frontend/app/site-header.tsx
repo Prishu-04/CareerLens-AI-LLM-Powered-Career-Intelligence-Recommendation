@@ -1,18 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const links = [["Explore", "/demo"], ["Roles", "/roles"], ["Companies", "/companies"], ["Methodology", "/methodology"]] as const;
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const firstLink = useRef<HTMLAnchorElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const setMenu = (next: boolean) => { setOpen(next); if (next) requestAnimationFrame(() => firstLink.current?.focus()); else toggle.current?.focus(); };
   return <header className="site-header">
     <Link className="brand" href="/" aria-label="CareerLens home"><span className="brand-mark" aria-hidden="true">C</span><span>CareerLens<span className="brand-ai"> AI</span></span></Link>
-    <nav className={open ? "main-nav nav-open" : "main-nav"} aria-label="Main navigation">
-      {links.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
+    <nav id="main-navigation" className={open ? "main-nav nav-open" : "main-nav"} aria-label="Main navigation">
+      {links.map(([label, href], index) => <Link key={href} ref={index === 0 ? firstLink : undefined} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
       <Link href="/dashboard" onClick={() => setOpen(false)}>Workspace</Link>
     </nav>
-    <div className="header-actions"><Link className="button button-small button-primary" href="/sign-in">Sign in</Link><button className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)} aria-label={open ? "Close navigation" : "Open navigation"}><span/><span/><span/></button></div>
+    <div className="header-actions"><Link className="button button-small button-primary" href="/sign-in">Sign in</Link><button ref={toggle} className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-navigation" onKeyDown={(event) => { if (event.key === "Escape") setMenu(false); }} onClick={() => setMenu(!open)} aria-label={open ? "Close navigation" : "Open navigation"}><span/><span/><span/></button></div>
   </header>;
 }
 
