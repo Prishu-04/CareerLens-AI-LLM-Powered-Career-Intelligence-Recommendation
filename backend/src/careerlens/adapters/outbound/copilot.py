@@ -210,7 +210,8 @@ class SqlCopilot:
             for c in result.citations:
                 db.execute(
                     text("""INSERT INTO citations(message_id,owner_id,chunk_id,start_offset,
-                    end_offset,source_version,chunk_hash) VALUES(:m,:o,:c,:start,:end,:v,:digest)"""),
+                    end_offset,source_version,chunk_hash)
+                    VALUES(:m,:o,:c,:start,:end,:v,:digest)"""),
                     dict(
                         m=mid,
                         o=owner,
