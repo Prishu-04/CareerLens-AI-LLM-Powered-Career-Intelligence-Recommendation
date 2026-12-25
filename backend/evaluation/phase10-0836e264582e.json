@@ -1,0 +1,515 @@
+{
+  "data_manifest_sha256": "d1cac99f6b5002e1c5c1a8fbb46fc3e8c5c7824d7058366a7d45c9dbfc81b143",
+  "dataset": "synthetic-v1",
+  "embedding": "sentence-transformers/all-MiniLM-L6-v2:cl-v1",
+  "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "family_breakdown": {
+    "Embedded": {
+      "hybrid": {
+        "ndcg10": 1.0,
+        "precision5": 0.92,
+        "recall10": 1.0
+      },
+      "semantic": {
+        "ndcg10": 1.0,
+        "precision5": 0.92,
+        "recall10": 1.0
+      },
+      "tfidf": {
+        "ndcg10": 0.946989350591996,
+        "precision5": 0.88,
+        "recall10": 0.9041666666666667
+      }
+    },
+    "Streaming": {
+      "hybrid": {
+        "ndcg10": 1.0,
+        "precision5": 1.0,
+        "recall10": 1.0
+      },
+      "semantic": {
+        "ndcg10": 1.0,
+        "precision5": 1.0,
+        "recall10": 1.0
+      },
+      "tfidf": {
+        "ndcg10": 0.9131114298970869,
+        "precision5": 1.0,
+        "recall10": 0.8102777777777778
+      }
+    }
+  },
+  "held_out_families": [
+    "Embedded",
+    "Streaming"
+  ],
+  "judgments": 600,
+  "limitations": [
+    "All records and judgments are generated internally and carry LicenseRef-CareerLens-Synthetic-Internal.",
+    "Only two entire families are held out; this is not a real applicant or full-catalog estimate.",
+    "Relevance grades are generated from skill overlap, so ranking features and labels are not independent.",
+    "Bootstrap intervals resample profile groups and do not represent population uncertainty.",
+    "No learned ranker has independent judgments; B2 remains blocked."
+  ],
+  "metrics": {
+    "hybrid": {
+      "coverage10": {
+        "denominator_distinct_test_roles": 60,
+        "mean_distinct_role_fraction": 0.9333333333333333
+      },
+      "ndcg10": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 1.0
+      },
+      "precision5": {
+        "bootstrap_95_ci": [
+          0.9,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 0.96
+      },
+      "recall10": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 1.0
+      }
+    },
+    "semantic": {
+      "coverage10": {
+        "denominator_distinct_test_roles": 60,
+        "mean_distinct_role_fraction": 0.95
+      },
+      "ndcg10": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 1.0
+      },
+      "precision5": {
+        "bootstrap_95_ci": [
+          0.9,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 0.96
+      },
+      "recall10": {
+        "bootstrap_95_ci": [
+          1.0,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 1.0
+      }
+    },
+    "tfidf": {
+      "coverage10": {
+        "denominator_distinct_test_roles": 60,
+        "mean_distinct_role_fraction": 0.8666666666666667
+      },
+      "ndcg10": {
+        "bootstrap_95_ci": [
+          0.9041007375635434,
+          0.9530478867424426
+        ],
+        "denominator_profiles": 20,
+        "mean": 0.9300503902445414
+      },
+      "precision5": {
+        "bootstrap_95_ci": [
+          0.85,
+          1.0
+        ],
+        "denominator_profiles": 20,
+        "mean": 0.94
+      },
+      "recall10": {
+        "bootstrap_95_ci": [
+          0.7972222222222222,
+          0.9123611111111111
+        ],
+        "denominator_profiles": 20,
+        "mean": 0.8572222222222222
+      }
+    }
+  },
+  "parameters_frozen_from_validation": {
+    "hybrid": {
+      "interest": 0.1,
+      "lexical": 0.1,
+      "preferred": 0.15,
+      "required": 0.3,
+      "semantic": 0.35
+    },
+    "semantic": {
+      "preferred": 0.2,
+      "required": 0.3,
+      "semantic": 0.5
+    },
+    "tfidf": {
+      "lexical": 1.0
+    }
+  },
+  "profile_groups": 20,
+  "protocol": "phase10-frozen-test-v1",
+  "sample_errors": {
+    "hybrid": [
+      {
+        "family": "Embedded",
+        "metrics": {
+          "ndcg10": 1.0,
+          "precision5": 0.6,
+          "recall10": 1.0
+        },
+        "profile_id": "Embedded-profile-06",
+        "relevant_grade2_missed_at_10": [],
+        "top10_role_ids": [
+          "Embedded-role-22",
+          "Embedded-role-17",
+          "Embedded-role-04",
+          "Embedded-role-08",
+          "Embedded-role-10",
+          "Embedded-role-25",
+          "Embedded-role-19",
+          "Embedded-role-05",
+          "Embedded-role-13",
+          "Embedded-role-18"
+        ]
+      },
+      {
+        "family": "Embedded",
+        "metrics": {
+          "ndcg10": 1.0,
+          "precision5": 0.6,
+          "recall10": 1.0
+        },
+        "profile_id": "Embedded-profile-07",
+        "relevant_grade2_missed_at_10": [],
+        "top10_role_ids": [
+          "Embedded-role-22",
+          "Embedded-role-17",
+          "Embedded-role-04",
+          "Embedded-role-08",
+          "Embedded-role-10",
+          "Embedded-role-25",
+          "Embedded-role-19",
+          "Embedded-role-05",
+          "Embedded-role-13",
+          "Embedded-role-18"
+        ]
+      }
+    ],
+    "semantic": [
+      {
+        "family": "Embedded",
+        "metrics": {
+          "ndcg10": 1.0,
+          "precision5": 0.6,
+          "recall10": 1.0
+        },
+        "profile_id": "Embedded-profile-06",
+        "relevant_grade2_missed_at_10": [],
+        "top10_role_ids": [
+          "Embedded-role-22",
+          "Embedded-role-17",
+          "Embedded-role-04",
+          "Embedded-role-16",
+          "Embedded-role-14",
+          "Embedded-role-08",
+          "Embedded-role-12",
+          "Embedded-role-10",
+          "Embedded-role-21",
+          "Embedded-role-03"
+        ]
+      },
+      {
+        "family": "Embedded",
+        "metrics": {
+          "ndcg10": 1.0,
+          "precision5": 0.6,
+          "recall10": 1.0
+        },
+        "profile_id": "Embedded-profile-07",
+        "relevant_grade2_missed_at_10": [],
+        "top10_role_ids": [
+          "Embedded-role-22",
+          "Embedded-role-17",
+          "Embedded-role-04",
+          "Embedded-role-16",
+          "Embedded-role-14",
+          "Embedded-role-08",
+          "Embedded-role-12",
+          "Embedded-role-10",
+          "Embedded-role-21",
+          "Embedded-role-03"
+        ]
+      }
+    ],
+    "tfidf": [
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.8182198962070146,
+          "precision5": 1.0,
+          "recall10": 0.6
+        },
+        "profile_id": "Streaming-profile-00",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-08",
+          "Streaming-role-12",
+          "Streaming-role-23",
+          "Streaming-role-27"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-00",
+          "Streaming-role-10",
+          "Streaming-role-11",
+          "Streaming-role-24",
+          "Streaming-role-26",
+          "Streaming-role-28",
+          "Streaming-role-02",
+          "Streaming-role-04",
+          "Streaming-role-05",
+          "Streaming-role-07"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.900586737218865,
+          "precision5": 1.0,
+          "recall10": 0.7777777777777778
+        },
+        "profile_id": "Streaming-profile-01",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-18",
+          "Streaming-role-20"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-12",
+          "Streaming-role-14",
+          "Streaming-role-16",
+          "Streaming-role-21",
+          "Streaming-role-24",
+          "Streaming-role-00",
+          "Streaming-role-06",
+          "Streaming-role-07",
+          "Streaming-role-10",
+          "Streaming-role-15"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.8892347834184324,
+          "precision5": 1.0,
+          "recall10": 0.75
+        },
+        "profile_id": "Streaming-profile-02",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-25",
+          "Streaming-role-26"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-02",
+          "Streaming-role-08",
+          "Streaming-role-09",
+          "Streaming-role-11",
+          "Streaming-role-19",
+          "Streaming-role-00",
+          "Streaming-role-01",
+          "Streaming-role-03",
+          "Streaming-role-04",
+          "Streaming-role-05"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.9385394008337034,
+          "precision5": 1.0,
+          "recall10": 0.875
+        },
+        "profile_id": "Streaming-profile-04",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-21"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-01",
+          "Streaming-role-07",
+          "Streaming-role-08",
+          "Streaming-role-16",
+          "Streaming-role-26",
+          "Streaming-role-09",
+          "Streaming-role-11",
+          "Streaming-role-13",
+          "Streaming-role-14",
+          "Streaming-role-17"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.8182198962070146,
+          "precision5": 1.0,
+          "recall10": 0.6
+        },
+        "profile_id": "Streaming-profile-05",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-08",
+          "Streaming-role-12",
+          "Streaming-role-23",
+          "Streaming-role-27"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-00",
+          "Streaming-role-10",
+          "Streaming-role-11",
+          "Streaming-role-24",
+          "Streaming-role-26",
+          "Streaming-role-28",
+          "Streaming-role-02",
+          "Streaming-role-04",
+          "Streaming-role-05",
+          "Streaming-role-07"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.9385394008337034,
+          "precision5": 1.0,
+          "recall10": 0.875
+        },
+        "profile_id": "Streaming-profile-06",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-21"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-01",
+          "Streaming-role-07",
+          "Streaming-role-08",
+          "Streaming-role-16",
+          "Streaming-role-26",
+          "Streaming-role-09",
+          "Streaming-role-11",
+          "Streaming-role-13",
+          "Streaming-role-14",
+          "Streaming-role-17"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.8892347834184324,
+          "precision5": 1.0,
+          "recall10": 0.75
+        },
+        "profile_id": "Streaming-profile-08",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-25",
+          "Streaming-role-26"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-02",
+          "Streaming-role-08",
+          "Streaming-role-09",
+          "Streaming-role-11",
+          "Streaming-role-19",
+          "Streaming-role-00",
+          "Streaming-role-01",
+          "Streaming-role-03",
+          "Streaming-role-04",
+          "Streaming-role-05"
+        ]
+      },
+      {
+        "family": "Streaming",
+        "metrics": {
+          "ndcg10": 0.9385394008337034,
+          "precision5": 1.0,
+          "recall10": 0.875
+        },
+        "profile_id": "Streaming-profile-09",
+        "relevant_grade2_missed_at_10": [
+          "Streaming-role-21"
+        ],
+        "top10_role_ids": [
+          "Streaming-role-01",
+          "Streaming-role-07",
+          "Streaming-role-08",
+          "Streaming-role-16",
+          "Streaming-role-26",
+          "Streaming-role-09",
+          "Streaming-role-11",
+          "Streaming-role-13",
+          "Streaming-role-14",
+          "Streaming-role-17"
+        ]
+      },
+      {
+        "family": "Embedded",
+        "metrics": {
+          "ndcg10": 0.9493248991680967,
+          "precision5": 1.0,
+          "recall10": 0.875
+        },
+        "profile_id": "Embedded-profile-00",
+        "relevant_grade2_missed_at_10": [
+          "Embedded-role-28"
+        ],
+        "top10_role_ids": [
+          "Embedded-role-03",
+          "Embedded-role-04",
+          "Embedded-role-05",
+          "Embedded-role-13",
+          "Embedded-role-17",
+          "Embedded-role-18",
+          "Embedded-role-19",
+          "Embedded-role-01",
+          "Embedded-role-02",
+          "Embedded-role-12"
+        ]
+      },
+      {
+        "family": "Embedded",
+        "metrics": {
+          "ndcg10": 0.9448792107357844,
+          "precision5": 1.0,
+          "recall10": 0.8888888888888888
+        },
+        "profile_id": "Embedded-profile-01",
+        "relevant_grade2_missed_at_10": [
+          "Embedded-role-26"
+        ],
+        "top10_role_ids": [
+          "Embedded-role-08",
+          "Embedded-role-10",
+          "Embedded-role-16",
+          "Embedded-role-21",
+          "Embedded-role-01",
+          "Embedded-role-06",
+          "Embedded-role-07",
+          "Embedded-role-11",
+          "Embedded-role-12",
+          "Embedded-role-22"
+        ]
+      }
+    ]
+  },
+  "split": "test",
+  "split_sha256": "4f47b9c80d0c8e828bd18ab98b2d0bef4de9a6dc932ca8e98869eac75c48b6ee",
+  "synthetic_only": true,
+  "training_fit": "IDF fit on train role documents only; hybrid weights selected on validation only",
+  "training_run_sha256": "0836e264582e7f9b2bd188fcfa8d56e9c5b737fd84c04c55d9c9b531c312af8f"
+}

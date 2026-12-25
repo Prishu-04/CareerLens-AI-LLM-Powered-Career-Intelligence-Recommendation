@@ -1,4 +1,4 @@
-.PHONY: setup up down logs lint test smoke api-types migrate seed train ingest
+.PHONY: setup up down logs lint test smoke api-types migrate seed train ingest evaluate benchmark
 
 ingest:
 	docker compose run --rm api uv run --frozen python -m careerlens.ingest
@@ -6,6 +6,12 @@ ingest:
 train:
 	cd backend && python -m uv run --locked python -m careerlens.train --fetch
 	docker compose run --rm api uv run --frozen python -m careerlens.index_roles
+
+evaluate:
+	cd backend && python -m uv run --locked python -m careerlens.evaluate
+
+benchmark:
+	cd backend && python -m uv run --locked python scripts/benchmark_phase10.py
 
 migrate:
 	docker compose run --rm api uv run --frozen alembic upgrade head

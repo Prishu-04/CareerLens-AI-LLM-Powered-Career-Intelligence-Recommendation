@@ -1,0 +1,33 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://openvex.dev/docs/careerlens-api-phase10-v1",
+  "author": "CareerLens Project",
+  "role": "Security review",
+  "timestamp": "2026-12-25T12:23:12Z",
+  "version": 1,
+  "tooling": "Docker Scout 1.28.0; image careerlens-api:latest; package and runtime-path inspection",
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2026-151128" },
+      "products": [
+        {
+          "@id": "pkg:deb/debian/perl@5.36.0-7+deb12u4?os_distro=bookworm&os_name=debian&os_version=12"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "The CVE affects Module::Load load_remote/autoload_remote. The rebuilt API image contains perl-base but no Module/Load.pm file, and the application has no Perl invocation or Module::Load call path."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-151129" },
+      "products": [
+        {
+          "@id": "pkg:deb/debian/perl@5.36.0-7+deb12u4?os_distro=bookworm&os_name=debian&os_version=12"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "The CVE affects Module::Load load/autoload. The rebuilt API image contains perl-base but no Module/Load.pm file, and the application has no Perl invocation or Module::Load call path."
+    }
+  ]
+}

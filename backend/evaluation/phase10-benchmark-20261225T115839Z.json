@@ -1,0 +1,110 @@
+{
+  "protocol": "phase10-local-http-benchmark-v1",
+  "created_utc": "2026-12-25T11:58:39.378579+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "logical_cpu_count": 16,
+    "python": "3.14.7",
+    "service_mode": "local Compose; configured mock generation; no live provider"
+  },
+  "conditions": {
+    "serial": "one warm service process; first request retained as cold-ish observation",
+    "concurrent": "4 simultaneous requests after serial warm-up",
+    "network": "loopback HTTP to local Compose API",
+    "repetitions": {
+      "readiness_non_llm": 20,
+      "role_catalog_non_llm": 20,
+      "recommendation_inference": 8,
+      "rag_mock_end_to_end": 5
+    }
+  },
+  "results": {
+    "readiness_non_llm": {
+      "samples": 20,
+      "status_codes": [
+        200
+      ],
+      "response_bytes_mean": 110,
+      "first_request_ms": 20.626100013032556,
+      "median_ms": 23.1812499841908,
+      "p95_ms_nearest_rank": 46.6516999877058,
+      "max_ms": 95.44330000062473,
+      "timeout_seconds": 15
+    },
+    "role_catalog_non_llm": {
+      "samples": 20,
+      "status_codes": [
+        200
+      ],
+      "response_bytes_mean": 15192,
+      "first_request_ms": 10.352799989050254,
+      "median_ms": 12.901349982712418,
+      "p95_ms_nearest_rank": 34.975499991560355,
+      "max_ms": 35.219900019001216,
+      "timeout_seconds": 15
+    },
+    "recommendation_inference": {
+      "samples": 8,
+      "status_codes": [
+        200
+      ],
+      "response_bytes_mean": 16224,
+      "first_request_ms": 52.97059999429621,
+      "median_ms": 72.38219999999274,
+      "p95_ms_nearest_rank": 83.035599993309,
+      "max_ms": 83.035599993309,
+      "timeout_seconds": 15
+    },
+    "rag_mock_end_to_end": {
+      "samples": 5,
+      "status_codes": [
+        200
+      ],
+      "response_bytes_mean": 113,
+      "first_request_ms": 67.89720000233501,
+      "median_ms": 95.16850000363775,
+      "p95_ms_nearest_rank": 135.38239998160861,
+      "max_ms": 135.38239998160861,
+      "timeout_seconds": 15
+    }
+  },
+  "concurrency": {
+    "role_catalog_non_llm": {
+      "workers": 4,
+      "samples": 4,
+      "status_codes": [
+        200
+      ],
+      "response_bytes_mean": 15192,
+      "first_request_ms": 29.755499999737367,
+      "median_ms": 38.54855000099633,
+      "p95_ms_nearest_rank": 57.104600011371076,
+      "max_ms": 57.104600011371076,
+      "timeout_seconds": 15
+    },
+    "recommendation_inference": {
+      "workers": 4,
+      "samples": 4,
+      "status_codes": [
+        200
+      ],
+      "response_bytes_mean": 16224,
+      "first_request_ms": 114.29019999923185,
+      "median_ms": 124.80184999003541,
+      "p95_ms_nearest_rank": 127.56470000022091,
+      "max_ms": 127.56470000022091,
+      "timeout_seconds": 15
+    }
+  },
+  "provider_cost_usd": 0,
+  "provider_tokens": null,
+  "provider_token_note": "Mock mode exposes no provider token accounting; no external calls were made.",
+  "not_measured": [
+    "Live LLM latency, cost and token usage",
+    "Async authenticated job end-to-end latency",
+    "Cold process/container start latency",
+    "Production hardware or network conditions"
+  ]
+}
