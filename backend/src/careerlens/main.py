@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
 from careerlens.application.ports.essay import DraftError
+from careerlens.application.ports.copilot import CopilotError
 from careerlens.application.use_cases.check_readiness import CheckReadiness
 from careerlens.config import Settings
 from careerlens.domain.core import InvalidIdentity
@@ -61,6 +62,10 @@ def create_app(
             },
         )
         return response
+
+    @application.exception_handler(CopilotError)
+    async def chat_error(request: Request,exc: CopilotError) -> JSONResponse:
+        return error_response(request,exc.status,exc.code,exc.code.replace("_"," "))
 
     @application.exception_handler(DraftError)
     async def draft_error(request: Request, exc: DraftError) -> JSONResponse:

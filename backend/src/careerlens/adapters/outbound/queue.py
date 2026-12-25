@@ -54,7 +54,7 @@ class JobRepository:
         return job(row) if row else None
 
     def claim(self, kind: str = "test") -> Lease | None:
-        if kind not in ("test", "extract", "essay"):
+        if kind not in ("test", "extract", "essay", "ingest"):
             raise ValueError("Unregistered handler")
         self.db.execute(
             text("""UPDATE jobs SET state='failed',failure='lease_expired',

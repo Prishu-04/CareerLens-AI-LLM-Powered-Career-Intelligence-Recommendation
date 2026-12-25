@@ -1,4 +1,7 @@
-.PHONY: setup up down logs lint test smoke api-types migrate seed train
+.PHONY: setup up down logs lint test smoke api-types migrate seed train ingest
+
+ingest:
+	docker compose run --rm api uv run --frozen python -m careerlens.ingest
 
 train:
 	cd backend && python -m uv run --locked python -m careerlens.train --fetch

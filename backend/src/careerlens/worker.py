@@ -11,6 +11,7 @@ from careerlens.adapters.outbound.database import Database, engine_for
 from careerlens.adapters.outbound.essay_llm import OpenAIReviewer
 from careerlens.adapters.outbound.essays import run_essay
 from careerlens.adapters.outbound.extraction_job import run_extraction
+from careerlens.adapters.outbound.ingestion import run_ingest
 from careerlens.adapters.outbound.llm import StructuredSelector
 from careerlens.adapters.outbound.storage import LocalObjects
 from careerlens.adapters.outbound.workspace import sweep
@@ -31,7 +32,7 @@ def main() -> None:
         ready = False
         if inspector.has_table("pending_object_deletes") and inspector.has_table("jobs"):
             columns = {column["name"] for column in inspector.get_columns("jobs")}
-            ready = {"company_id", "essay_id"} <= columns
+            ready = {"company_id", "essay_id"} <= columns and inspector.has_table("corpus_state")
         if ready:
             break
         logger.info("waiting_for_migration")
@@ -125,6 +126,9 @@ def main() -> None:
             processed = True
             logger.info("essay_job_transition")
         company_processed = company_analysis_job()
+        if run_ingest(engine):
+            processed=True
+            logger.info("ingest_job_transition")
         if company_processed:
             logger.info("company_analysis_job_transition")
         if run_once(db, probe):
