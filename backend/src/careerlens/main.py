@@ -4,11 +4,13 @@ import logging
 import re
 import time
 import uuid
+from collections import Counter
 from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
@@ -37,6 +39,9 @@ def create_app(
         openapi_url="/openapi.json" if docs_url else None,
     )
     application.state.check_readiness = check_readiness
+    application.state.metrics = Counter()
+    buckets: Counter[str] = Counter()
+    window = 0
     application.include_router(health_router)
 
     @application.middleware("http")
@@ -47,7 +52,33 @@ def create_app(
         request_id = supplied_id if REQUEST_ID_PATTERN.fullmatch(supplied_id) else str(uuid.uuid4())
         request.state.request_id = request_id
         started = time.perf_counter()
-        response = await call_next(request)
+        nonlocal window
+        current = int(started // 60)
+        if current != window:
+            buckets.clear()
+            window = current
+        client = request.client.host if request.client else "unknown"
+        if request.url.path.startswith("/api/v1/"):
+            buckets[client] += 1
+        if (
+            request.url.path.startswith("/api/v1/")
+            and buckets[client] > settings.requests_per_minute
+        ):
+            response: Response = error_response(
+                request, 429, "rate_limited", "Request limit exceeded."
+            )
+            response.headers["Retry-After"] = str(60 - int(started % 60))
+        else:
+            try:
+                response = await call_next(request)
+            except Exception as exc:
+                response = await unexpected_error(request, exc)
+        metrics = application.state.metrics
+        metrics["requests"] += 1
+        metrics[f"status_{response.status_code}"] += 1
+        metrics["duration_ms_total"] += round((time.perf_counter() - started) * 1000, 2)
+        if response.status_code == 429:
+            response.headers.setdefault("Retry-After", "60")
         response.headers["X-Request-ID"] = request_id
         if request.url.path.startswith("/api/v1/"):
             response.headers["Cache-Control"] = "no-store"
@@ -88,10 +119,22 @@ def create_app(
 
     @application.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        codes = {
+            401: "authentication_required",
+            403: "forbidden",
+            404: "not_found",
+            409: "conflict",
+            413: "too_large",
+            422: "validation_error",
+            429: "rate_limited",
+            503: "unavailable",
+        }
         return error_response(
             request,
             exc.status_code,
-            "http_error",
+            "login_disabled"
+            if exc.detail == "login_disabled"
+            else codes.get(exc.status_code, "http_error"),
             "The request could not be completed.",
         )
 
@@ -108,6 +151,10 @@ def create_app(
             "Request validation failed.",
             {"issues": issues},
         )
+
+    @application.exception_handler(SQLAlchemyError)
+    async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+        return error_response(request, 503, "database_unavailable", "Storage request failed.")
 
     @application.exception_handler(Exception)
     async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:

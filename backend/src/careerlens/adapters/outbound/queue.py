@@ -6,12 +6,24 @@ from careerlens.domain.core import Actor, Failure, Job, Lease, ReplayConflict, S
 
 
 def job(row: Row[tuple[object, ...]]) -> Job:
+    url = None
+    if row.state == "succeeded":
+        if row.kind == "extract":
+            url = f"/api/v1/uploads/{row.upload_id}/claims"
+        elif row.kind == "essay":
+            url = f"/api/v1/essays/{row.essay_id}"
+        elif row.kind == "company_analysis":
+            url = f"/api/v1/companies/{row.company_id}/insights"
+        elif row.kind == "ingest":
+            url = "/api/v1/admin/corpus/events"
     return Job(
         row.id,
         row.owner_id,
         State(row.state),
         row.attempts,
         Failure(row.failure) if row.failure else None,
+        row.kind,
+        url,
     )
 
 

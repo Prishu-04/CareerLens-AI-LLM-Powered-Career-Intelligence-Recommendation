@@ -9,6 +9,8 @@ from careerlens.application.ports.essay import Drafts
 from careerlens.application.use_cases.essay import FICTION, assess
 from careerlens.domain.core import Actor, Job
 
+from .page import Limit, Offset
+
 Key = Annotated[str, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9._-]{1,100}$")]
 
 
@@ -87,8 +89,8 @@ def essay_routes(
         return service.read(actor.id, eid)
 
     @router.get("/essays")
-    def listing(actor: Read) -> list[dict[str, object]]:
-        return service.listing(actor.id)
+    def listing(actor: Read, offset: Offset = 0, limit: Limit = 20) -> list[dict[str, object]]:
+        return service.listing(actor.id, offset, limit)
 
     @router.get("/essays/{essay_id}", response_model=SavedDraft)
     def detail(actor: Read, essay_id: UUID) -> dict[str, object]:

@@ -5,9 +5,11 @@ from sqlalchemy import Connection, Engine, RowMapping, text
 
 from careerlens.application.ports.essay import AnalysisError, DraftError, EssayLLM
 from careerlens.application.use_cases.essay import PROMPT, assess
+from careerlens.config import Settings
 from careerlens.corpus import fingerprint
 from careerlens.domain.core import Failure, Job
 
+from .budgets import reserve
 from .queue import JobRepository, job
 
 
@@ -30,7 +32,8 @@ def draft(db: Connection, owner: UUID, eid: UUID) -> RowMapping:
     row = (
         db.execute(
             text("""SELECT id,body,version,role_id,role_hash FROM essays
-        WHERE owner_id=:owner AND id=:eid AND body IS NOT NULL FOR UPDATE"""),
+        WHERE owner_id=:owner AND id=:eid AND retain_until>now()
+        AND body IS NOT NULL FOR UPDATE"""),
             dict(owner=owner, eid=eid),
         )
         .mappings()
@@ -73,14 +76,15 @@ class SqlDrafts:
                 raise DraftError(409, "key_conflict")
             return UUID(str(row.id))
 
-    def listing(self, owner: UUID) -> list[dict[str, object]]:
+    def listing(self, owner: UUID, offset: int = 0, limit: int = 20) -> list[dict[str, object]]:
         with self.engine.connect() as db:
             return [
                 dict(r)
                 for r in db.execute(
                     text("""SELECT id,version,role_id FROM essays
-                WHERE owner_id=:owner AND body IS NOT NULL ORDER BY id"""),
-                    dict(owner=owner),
+                WHERE owner_id=:owner AND body IS NOT NULL AND retain_until>now()
+                ORDER BY id LIMIT :limit OFFSET :offset"""),
+                    dict(owner=owner, limit=limit, offset=offset),
                 ).mappings()
             ]
 
@@ -174,7 +178,9 @@ class SqlDrafts:
             return job(new)
 
 
-def run_essay(engine: Engine, provider: EssayLLM | None = None) -> bool:
+def run_essay(
+    engine: Engine, provider: EssayLLM | None = None, settings: Settings | None = None
+) -> bool:
     with engine.begin() as db:
         lease = JobRepository(db).claim("essay")
     if not lease:
@@ -199,6 +205,13 @@ def run_essay(engine: Engine, provider: EssayLLM | None = None) -> bool:
             queue = JobRepository(db)
             if not queue.heartbeat(lease):
                 return False
+            if (
+                selected
+                and not selected.mock
+                and task.consent_at
+                and not reserve(engine, settings or Settings(), str(task.owner_id))
+            ):
+                raise AnalysisError(Failure.BUDGET)
             result = assess(row["body"], role, selected, consent=task.consent_at is not None)
             if not queue.finish(lease):
                 raise AnalysisError(Failure.EXPIRED)

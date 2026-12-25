@@ -21,6 +21,8 @@ from careerlens.domain.resume import (
     Upload,
 )
 
+from .page import Limit, Offset
+
 Key = Annotated[str, Header(pattern=r"^[A-Za-z0-9._-]{1,100}$")]
 
 
@@ -157,8 +159,8 @@ def resume_routes(
         return workspace.enqueue(actor, uid, idempotency_key, body.mode, body.consent)
 
     @router.get("/uploads/{uid}/claims")
-    def claims(actor: Read, uid: UUID) -> list[Review]:
-        return workspace.claims(actor, uid)
+    def claims(actor: Read, uid: UUID, offset: Offset = 0, limit: Limit = 20) -> list[Review]:
+        return workspace.claims(actor, uid, offset, limit)
 
     @router.delete(
         "/uploads/{uid}", status_code=204, responses={202: {"description": "Object purge queued"}}

@@ -34,17 +34,17 @@ def engine() -> Engine:
 
 def client_for(engine: Engine, actor: Actor) -> TestClient:
     app = FastAPI()
-    app.include_router(
-        company_routes(engine, lambda: actor, lambda: actor), prefix="/api/v1"
-    )
+    app.include_router(company_routes(engine, lambda: actor, lambda: actor), prefix="/api/v1")
     return TestClient(app)
 
 
 def test_company_filters_low_sample_and_aligned_comparison(engine: Engine) -> None:
     with engine.connect() as db:
-        companies = db.execute(
-            text("SELECT id FROM companies WHERE domain='Analytics' ORDER BY id")
-        ).scalars().all()
+        companies = (
+            db.execute(text("SELECT id FROM companies WHERE domain='Analytics' ORDER BY id"))
+            .scalars()
+            .all()
+        )
         review = db.execute(
             text("""SELECT r.source_id,s.uri,r.reviewed_at FROM reviews r
             JOIN source_documents s ON s.id=r.source_id
@@ -66,8 +66,12 @@ def test_company_filters_low_sample_and_aligned_comparison(engine: Engine) -> No
     assert detail.json()["reviews"][0]["source"] == review.uri
     comparison = client.get(
         "/api/v1/compare",
-        params={"company_ids": companies[:2], "source": review.uri,
-                "start": review.reviewed_at, "end": review.reviewed_at},
+        params={
+            "company_ids": companies[:2],
+            "source": review.uri,
+            "start": review.reviewed_at,
+            "end": review.reviewed_at,
+        },
     )
     assert comparison.status_code == 200
     assert len(comparison.json()["companies"]) == 2
@@ -81,11 +85,11 @@ def test_admin_refresh_enqueues_scoped_job_and_student_is_forbidden(engine: Engi
             VALUES('phase5-test',:subject,'admin') RETURNING id"""),
             {"subject": uuid4().hex},
         )
-        company_id = db.scalar(
-            text("SELECT id FROM companies WHERE synthetic ORDER BY id LIMIT 1")
-        )
+        company_id = db.scalar(text("SELECT id FROM companies WHERE synthetic ORDER BY id LIMIT 1"))
     admin = Actor(owner_id, Role.ADMIN)
-    response = client_for(engine, admin).post(f"/api/v1/admin/companies/{company_id}/refresh")
+    response = client_for(engine, admin).post(
+        f"/api/v1/admin/companies/{company_id}/refresh", headers={"Idempotency-Key": "refresh"}
+    )
     assert response.status_code == 202
     job_id = response.json()["job_id"]
     with engine.connect() as db:
@@ -95,7 +99,7 @@ def test_admin_refresh_enqueues_scoped_job_and_student_is_forbidden(engine: Engi
     assert tuple(job) == ("company_analysis", company_id, "queued")
     student = Actor(owner_id, Role.STUDENT)
     forbidden = client_for(engine, student).post(
-        f"/api/v1/admin/companies/{company_id}/refresh"
+        f"/api/v1/admin/companies/{company_id}/refresh", headers={"Idempotency-Key": "refresh"}
     )
     assert forbidden.status_code == 403
     with engine.begin() as db:
@@ -123,8 +127,12 @@ def test_admin_withdrawal_invalidates_stored_insight(engine: Engine) -> None:
             text("""INSERT INTO review_insights
             (id,company_id,starts,ends,sample_count,themes,evidence,model_id)
             VALUES(:id,:company,:day,:day,1,'[]','[]',:model)"""),
-            {"id": insight_id, "company": review.company_id,
-             "day": review.reviewed_at, "model": model_id},
+            {
+                "id": insight_id,
+                "company": review.company_id,
+                "day": review.reviewed_at,
+                "model": model_id,
+            },
         )
     try:
         response = client_for(engine, Actor(owner_id, Role.ADMIN)).post(

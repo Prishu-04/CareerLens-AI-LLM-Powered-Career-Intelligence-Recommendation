@@ -16,11 +16,16 @@ class InfrastructureReadinessAdapter:
     async def _database_available(self) -> bool:
         connection: asyncpg.Connection | None = None
         try:
-            connection = await asyncpg.connect(
-                self._database_url, timeout=self._timeout_seconds
+            connection = await asyncpg.connect(self._database_url, timeout=self._timeout_seconds)
+            return bool(
+                await connection.fetchval(
+                    "SELECT version_num='009_workspace' "
+                    "AND to_regclass('provider_usage') IS NOT NULL "
+                    "AND EXISTS(SELECT 1 FROM pg_extension WHERE extname='vector') "
+                    "FROM alembic_version",
+                    timeout=self._timeout_seconds,
+                )
             )
-            await connection.fetchval("SELECT 1")
-            return True
         except Exception:
             return False
         finally:

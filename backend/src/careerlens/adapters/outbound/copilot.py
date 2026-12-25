@@ -15,6 +15,7 @@ from careerlens.corpus import fingerprint
 from careerlens.domain.core import Actor, Job, ReplayConflict
 
 from . import ingestion
+from .budgets import reserve
 from .chat_llm import MockGenerator, OpenAIGenerator
 from .cross_encoder import score
 from .minilm import local_encoder
@@ -24,7 +25,7 @@ from .retrieval import resolve, retrieve
 def owned(db: Connection, owner: UUID, sid: UUID) -> None:
     if not db.scalar(
         text("""SELECT id FROM chat_sessions WHERE id=:sid AND owner_id=:owner
-        FOR UPDATE"""),
+        AND retain_until>now() FOR UPDATE"""),
         dict(owner=owner, sid=sid),
     ):
         raise CopilotError(404, "session_unavailable")
@@ -68,6 +69,7 @@ class SqlCopilot:
         self, engine: Engine, settings: Settings, encoder: Callable[[], Encoder] | None = None
     ):
         self.engine = engine
+        self.settings = settings
         self.encoder = encoder or (lambda: local_encoder())
         digest = settings.chat_cross_encoder_sha256
         self.rerank = partial(score, digest) if digest else None
@@ -79,7 +81,13 @@ class SqlCopilot:
                 settings.chat_model, settings.chat_openai_key.get_secret_value()
             )
 
-    def respond(self, question: str, consent: bool, connection: Connection | None = None) -> Answer:
+    def respond(
+        self,
+        question: str,
+        consent: bool,
+        connection: Connection | None = None,
+        principal: str = "demo",
+    ) -> Answer:
         model = self.provider.model if self.provider else "disabled"
         try:
             with nullcontext(connection) if connection is not None else self.engine.connect() as db:
@@ -98,6 +106,10 @@ class SqlCopilot:
         if isinstance(self.provider, OpenAIGenerator) and not consent:
             return Answer("unavailable", "consent_required", model)
         try:
+            if isinstance(self.provider, OpenAIGenerator) and not reserve(
+                self.engine, self.settings, principal
+            ):
+                return Answer("unavailable", "budget", model)
             selection = self.provider.generate(question, cards)
         except TimeoutError, httpx.TimeoutException:
             return Answer("unavailable", "provider_timeout", model)
@@ -127,7 +139,7 @@ class SqlCopilot:
         try:
             with self.engine.begin() as db:
                 rate(db, "demo:" + address)
-            result = self.respond(question, consent)
+            result = self.respond(question, consent, principal="demo:" + address)
             with self.engine.begin() as db:
                 return self.final(db, result)
         except SQLAlchemyError:
@@ -142,23 +154,24 @@ class SqlCopilot:
             )
         return sid
 
-    def sessions(self, owner: UUID) -> list[UUID]:
+    def sessions(self, owner: UUID, offset: int = 0, limit: int = 20) -> list[UUID]:
         with self.engine.connect() as db:
             return list(
                 db.scalars(
                     text("""SELECT id FROM chat_sessions WHERE owner_id=:o
-                ORDER BY created_at DESC"""),
-                    dict(o=owner),
+                AND retain_until>now() ORDER BY created_at DESC,id LIMIT :limit OFFSET :offset"""),
+                    dict(o=owner, limit=limit, offset=offset),
                 )
             )
 
-    def history(self, owner: UUID, sid: UUID) -> list[Turn]:
+    def history(self, owner: UUID, sid: UUID, offset: int = 0, limit: int = 20) -> list[Turn]:
         with self.engine.begin() as db:
             owned(db, owner, sid)
             rows = db.execute(
                 text("""SELECT * FROM chat_messages WHERE owner_id=:o
-                AND session_id=:s AND outcome IS NOT NULL ORDER BY created_at,id"""),
-                dict(o=owner, s=sid),
+                AND session_id=:s AND outcome IS NOT NULL ORDER BY created_at,id
+                LIMIT :limit OFFSET :offset"""),
+                dict(o=owner, s=sid, limit=limit, offset=offset),
             ).mappings()
             return [replay(db, row) for row in rows]
 
@@ -187,7 +200,7 @@ class SqlCopilot:
                     raise CopilotError(409, "key_conflict")
                 return replay(db, old)
             rate(db, "student:" + str(owner))
-            result = self.respond(question, consent, db)
+            result = self.respond(question, consent, db, str(owner))
             try:
                 with db.begin_nested():
                     result = self.final(db, result)
@@ -240,15 +253,22 @@ class SqlCopilot:
             if not ingestion.withdraw(db, actor, sid):
                 raise CopilotError(404, "source_unavailable")
 
-    def logs(self, actor: Actor, jobs: bool) -> list[dict[str, object]]:
+    def logs(
+        self, actor: Actor, jobs: bool, offset: int = 0, limit: int = 20
+    ) -> list[dict[str, object]]:
         if not actor.manages_corpus():
             raise CopilotError(403, "admin_required")
         query = (
-            """SELECT id,state,attempts,failure,job_payload FROM jobs
-            WHERE kind='ingest' ORDER BY available_at DESC LIMIT 100"""
+            """SELECT id,kind,state,attempts,failure FROM jobs
+            ORDER BY available_at DESC,id"""
             if jobs
             else """SELECT id,created_at,job_id,action,config,source_id,source_version,chunk_count
-            FROM corpus_events ORDER BY id DESC LIMIT 100"""
+            FROM corpus_events ORDER BY id DESC"""
         )
         with self.engine.connect() as db:
-            return [dict(r) for r in db.execute(text(query)).mappings()]
+            return [
+                dict(r)
+                for r in db.execute(
+                    text(query + " LIMIT :limit OFFSET :offset"), dict(limit=limit, offset=offset)
+                ).mappings()
+            ]

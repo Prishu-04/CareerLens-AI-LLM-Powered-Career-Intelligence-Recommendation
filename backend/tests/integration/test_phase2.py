@@ -216,6 +216,7 @@ def test_oidc_access_csrf_replay_and_audit(engine):
     response = student.get(callback)
     assert response.status_code == 200 and issuer.pkce
     assert response.json()["role"] == "student"
+    assert student.get(BASE + "/dashboard").json()["saved_count"] == 0
     assert "HttpOnly" in response.history[0].headers["set-cookie"]
     assert student.get(callback).status_code == 401
     assert student.get(BASE + "/admin/corpus").status_code == 403
@@ -250,6 +251,7 @@ def test_oidc_access_csrf_replay_and_audit(engine):
     assert student.post(BASE + "/auth/logout", headers=headers).status_code == 204
     student.cookies.set("__Host-session", cookie)
     assert student.get(BASE + "/me").status_code == 401
+    assert student.get(BASE + "/dashboard").status_code == 401
 
 
 def test_dev_opt_in():

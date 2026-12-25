@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
 
+from careerlens.adapters.outbound.student import Students
 from careerlens.application.ports.copilot import Copilot
 from careerlens.application.ports.core import Identity, Transactions
 from careerlens.application.ports.essay import Drafts
@@ -20,8 +22,10 @@ from ..schemas.health import ErrorEnvelope
 from .companies import company_routes
 from .copilot import chat_routes
 from .essays import essay_routes
+from .page import Limit, Offset
 from .ranking import ranking_routes
 from .resume import resume_routes
+from .student import student_routes
 
 
 class SessionView(BaseModel):
@@ -47,10 +51,11 @@ def routes(
     recommendations: Recommendations,
     essays: Drafts,
     copilot: Copilot,
+    students: Students,
 ) -> APIRouter:
     router = APIRouter(
         prefix="/api/v1",
-        responses={n: {"model": ErrorEnvelope} for n in (401, 403, 404, 409, 422, 503)},
+        responses={n: {"model": ErrorEnvelope} for n in (401, 403, 404, 409, 413, 422, 429, 503)},
     )
     session = "__Host-session" if settings.cookie_secure else "session"
     flow_cookie = "__Host-login" if settings.cookie_secure else "login"
@@ -83,7 +88,7 @@ def routes(
     @router.get("/auth/login", response_class=RedirectResponse, status_code=303)
     def login() -> RedirectResponse:
         if identity is None:
-            raise HTTPException(503)
+            raise HTTPException(503, "login_disabled")
         flow = LoginFlow(token_urlsafe(), token_urlsafe(), token_urlsafe(48))
         token = token_urlsafe()
         try:
@@ -150,6 +155,8 @@ def routes(
         body: Probe,
         idempotency_key: Annotated[str, Header(pattern=r"^[A-Za-z0-9._-]{1,100}$")],
     ) -> Job:
+        if settings.app_env == "production":
+            raise HTTPException(403)
         try:
             with tx() as uow:
                 return uow.jobs.enqueue(actor.id, idempotency_key, digest(body.model_dump_json()))
@@ -166,12 +173,20 @@ def routes(
         return result
 
     @router.get("/admin/corpus")
-    def summary(auth: Auth) -> dict[str, int]:
+    def summary(auth: Auth, offset: Offset = 0, limit: Limit = 20) -> dict[str, object]:
         actor, _ = auth
         if not actor.manages_corpus():
             raise HTTPException(403)
         with tx() as uow:
-            return {"sources": uow.corpus_count(actor)}
+            total = uow.corpus_count(actor)
+        with students.engine.connect() as db:
+            rows = db.execute(
+                text("""SELECT id,status,version,synthetic,effective_date
+                FROM source_documents WHERE scope='public' ORDER BY id
+                LIMIT :limit OFFSET :offset"""),
+                dict(limit=limit, offset=offset),
+            ).mappings()
+            return {"sources": total, "items": [dict(row) for row in rows]}
 
     def reader(auth: Auth) -> Actor:
         return auth[0]
@@ -180,8 +195,11 @@ def routes(
         resume_routes(workspace, reader, mutation, settings.app_env == "production")
     )
     router.include_router(ranking_routes(recommendations, reader, mutation))
+    router.include_router(student_routes(students, reader, mutation, settings, session))
     router.include_router(essay_routes(essays, reader, mutation, settings.app_env))
     router.include_router(chat_routes(copilot, reader, mutation, settings.app_env == "production"))
     if hasattr(tx, "engine"):
-        router.include_router(company_routes(tx.engine, reader, mutation))
+        router.include_router(
+            company_routes(tx.engine, reader, mutation, settings.app_env == "production")
+        )
     return router

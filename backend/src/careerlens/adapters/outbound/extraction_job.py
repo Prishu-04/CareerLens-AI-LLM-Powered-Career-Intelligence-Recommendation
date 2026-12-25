@@ -7,16 +7,22 @@ from sqlalchemy import Engine, text
 from careerlens.application.ports.core import PrivateObjects
 from careerlens.application.ports.resume import Extractor
 from careerlens.application.use_cases.extract import extract
+from careerlens.config import Settings
 from careerlens.domain.core import Failure, Lease
 from careerlens.domain.resume import ExtractionError, ResumeError
 
+from .budgets import reserve
 from .parser import PARSER, parse
 from .queue import JobRepository
 from .workspace import digest, profile_id, taxonomy
 
 
 def publish(
-    engine: Engine, objects: PrivateObjects, lease: Lease, provider: Extractor | None
+    engine: Engine,
+    objects: PrivateObjects,
+    lease: Lease,
+    provider: Extractor | None,
+    settings: Settings | None = None,
 ) -> None:
     with engine.begin() as db:
         # Serialize deletion with processing. A purged or expired job cannot send data.
@@ -39,6 +45,13 @@ def publish(
             raise ExtractionError(Failure.SOURCE)
         if not db.scalar(text("SELECT clock_timestamp()<:until"), dict(until=row.retain_until)):
             raise ExtractionError(Failure.SOURCE)
+        if (
+            provider
+            and row.extractor == "llm"
+            and row.consent_at
+            and not reserve(engine, settings or Settings(), str(row.owner_id))
+        ):
+            raise ExtractionError(Failure.BUDGET)
         suggestions = extract(
             pages,
             taxonomy(db),
@@ -73,7 +86,10 @@ def publish(
 
 
 def run_extraction(
-    engine: Engine, objects: PrivateObjects, provider: Extractor | None = None
+    engine: Engine,
+    objects: PrivateObjects,
+    provider: Extractor | None = None,
+    settings: Settings | None = None,
 ) -> bool:
     with engine.begin() as db:
         lease = JobRepository(db).claim("extract")
@@ -83,7 +99,7 @@ def run_extraction(
         if not JobRepository(db).heartbeat(lease):
             return False
     try:
-        publish(engine, objects, lease, provider)
+        publish(engine, objects, lease, provider, settings)
         return True
     except ExtractionError as error:
         reason = error.reason

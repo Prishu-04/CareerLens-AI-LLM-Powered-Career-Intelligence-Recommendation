@@ -75,6 +75,8 @@ class Job:
     state: State
     attempts: int
     failure: Failure | None
+    kind: str = "test"
+    result_url: str | None = None
 
 
 @dataclass(frozen=True)

@@ -24,7 +24,10 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr("")
     app_origin: str = "http://localhost:8000"
     object_root: str = "artifacts/private"
-    retention_days: int = Field(default=30, ge=1, le=90)
+    retention_days: int = Field(default=7, ge=1, le=90)
+    daily_llm_budget: int = Field(default=100, ge=0, le=100000)
+    user_daily_llm_budget: int = Field(default=10, ge=0, le=10000)
+    requests_per_minute: int = Field(default=180, ge=1, le=10000)
     extraction_url: str = ""
     extraction_model: str = ""
     extraction_key: SecretStr = SecretStr("")

@@ -255,13 +255,14 @@ class SqlWorkspace:
                     raise ResumeError("idempotency_or_extraction_conflict", 409)
             return job(row)
 
-    def claims(self, actor: Actor, uid: UUID) -> list[Review]:
+    def claims(self, actor: Actor, uid: UUID, offset: int = 0, limit: int = 20) -> list[Review]:
         with self.engine.begin() as db:
             lookup(db, actor.id, uid)
             rows = db.execute(
                 text("""SELECT * FROM profile_claims WHERE owner_id=:o
-                AND upload_id=:id AND excerpt IS NOT NULL ORDER BY page,start_offset"""),
-                dict(o=actor.id, id=uid),
+                AND upload_id=:id AND excerpt IS NOT NULL ORDER BY page,start_offset,id
+                LIMIT :limit OFFSET :offset"""),
+                dict(o=actor.id, id=uid, limit=limit, offset=offset),
             )
             return [
                 Review(
@@ -348,6 +349,21 @@ def remove_object(engine: Engine, objects: PrivateObjects, key: UUID) -> bool:
 
 def sweep(engine: Engine, objects: PrivateObjects) -> None:
     with engine.begin() as db:
+        for table in ("chat_sessions", "essays"):
+            db.execute(
+                text(f"""DELETE FROM {table} WHERE id IN (SELECT id FROM {table}
+                WHERE retain_until<=now() ORDER BY retain_until
+                LIMIT 100 FOR UPDATE SKIP LOCKED)""")
+            )
+        db.execute(text("DELETE FROM sessions WHERE expires<=now()"))
+        db.execute(text("DELETE FROM login_flows WHERE expires<=now()"))
+        db.execute(text("DELETE FROM chat_limits WHERE expires<=now()"))
+        db.execute(text("DELETE FROM essay_requests WHERE requested_at<now()-interval '1 minute'"))
+        db.execute(text("DELETE FROM provider_usage WHERE day<(now() AT TIME ZONE 'UTC')::date"))
+        db.execute(
+            text("""DELETE FROM deletion_receipts d WHERE created_at<now()-interval '7 days'
+            AND NOT EXISTS(SELECT 1 FROM pending_object_deletes WHERE receipt_id=d.id)""")
+        )
         expired = db.execute(
             text("""SELECT owner_id,id FROM uploads WHERE retain_until<=now()
             ORDER BY retain_until LIMIT 10 FOR UPDATE SKIP LOCKED""")

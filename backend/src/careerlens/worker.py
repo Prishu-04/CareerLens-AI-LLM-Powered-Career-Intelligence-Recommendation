@@ -32,7 +32,7 @@ def main() -> None:
         ready = False
         if inspector.has_table("pending_object_deletes") and inspector.has_table("jobs"):
             columns = {column["name"] for column in inspector.get_columns("jobs")}
-            ready = {"company_id", "essay_id"} <= columns and inspector.has_table("corpus_state")
+            ready = {"company_id", "essay_id"} <= columns and inspector.has_table("worker_status")
         if ready:
             break
         logger.info("waiting_for_migration")
@@ -118,15 +118,22 @@ def main() -> None:
     while True:
         if time.monotonic() >= next_cleanup:
             sweep(engine, objects)
+            with engine.begin() as connection:
+                connection.execute(
+                    text("""INSERT INTO worker_status VALUES(true,now(),:e,:x)
+                    ON CONFLICT(singleton) DO UPDATE SET seen=now(),essay_enabled=:e,
+                    extraction_enabled=:x"""),
+                    dict(e=reviewer is not None, x=provider is not None),
+                )
             next_cleanup = time.monotonic() + 60
-        processed = run_extraction(engine, objects, provider)
+        processed = run_extraction(engine, objects, provider, settings)
         if processed:
             logger.info("extraction_job_transition")
-        if run_essay(engine, reviewer):
+        if run_essay(engine, reviewer, settings):
             processed = True
             logger.info("essay_job_transition")
-        company_processed = company_analysis_job()
-        if run_ingest(engine):
+        company_processed = settings.app_env != "production" and company_analysis_job()
+        if settings.app_env != "production" and run_ingest(engine):
             processed = True
             logger.info("ingest_job_transition")
         if company_processed:

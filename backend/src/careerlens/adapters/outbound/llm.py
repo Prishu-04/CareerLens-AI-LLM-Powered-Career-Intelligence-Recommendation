@@ -36,6 +36,7 @@ class StructuredSelector:
 
     def select(self, candidates: list[Evidence]) -> list[Evidence]:
         payload = dict(
+            max_completion_tokens=2048,
             model=self.model,
             messages=[
                 dict(
@@ -49,6 +50,8 @@ class StructuredSelector:
                 json_schema=dict(name="selection", strict=True, schema=Output.model_json_schema()),
             ),
         )
+        if len(json.dumps(payload).encode()) > 32000:
+            raise ExtractionError(Failure.BUDGET)
         try:
             with httpx.Client(transport=self.transport, trust_env=False, timeout=4) as client:
                 deadline = monotonic() + 10

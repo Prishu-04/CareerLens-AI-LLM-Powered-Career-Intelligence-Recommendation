@@ -9,6 +9,8 @@ from careerlens.application.ports.ranking import Recommendations
 from careerlens.domain.core import Actor
 from careerlens.domain.ranking import Gap, Ranking, RoleCard
 
+from .page import Limit, Offset
+
 
 class RankRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -38,8 +40,8 @@ def ranking_routes(
         location: Filter = "",
         work_mode: Filter = "",
         experience: Filter = "",
-        offset: Annotated[int, Query(ge=0)] = 0,
-        limit: Annotated[int, Query(ge=1, le=50)] = 20,
+        offset: Offset = 0,
+        limit: Limit = 20,
     ) -> list[RoleCard]:
         return service.roles(
             q, family, company, skill, location, work_mode, experience, offset, limit

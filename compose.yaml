@@ -46,7 +46,10 @@ services:
       OIDC_ISSUER: ${OIDC_ISSUER:-}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      RETENTION_DAYS: ${RETENTION_DAYS:-7}
+      DAILY_LLM_BUDGET: ${DAILY_LLM_BUDGET:-100}
+      USER_DAILY_LLM_BUDGET: ${USER_DAILY_LLM_BUDGET:-10}
+      REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-180}
       OBJECT_ROOT: /app/private
     volumes:
       - private_objects:/app/private
@@ -71,6 +74,8 @@ services:
     command: ["uv", "run", "--frozen", "python", "-m", "careerlens.worker"]
     environment:
       EXTRACTION_URL: ${EXTRACTION_URL:-}
+      DAILY_LLM_BUDGET: ${DAILY_LLM_BUDGET:-100}
+      USER_DAILY_LLM_BUDGET: ${USER_DAILY_LLM_BUDGET:-10}
       EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
       EXTRACTION_KEY: ${EXTRACTION_KEY:-}
       ESSAY_OPENAI_KEY: ${ESSAY_OPENAI_KEY:-}

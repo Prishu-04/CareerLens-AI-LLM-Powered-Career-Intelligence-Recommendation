@@ -12,6 +12,7 @@ from careerlens.adapters.outbound.identity import OIDC, LocalIdentity
 from careerlens.adapters.outbound.readiness import InfrastructureReadinessAdapter
 from careerlens.adapters.outbound.recommendations import SqlRecommendations
 from careerlens.adapters.outbound.storage import LocalObjects, RedisPublicCache
+from careerlens.adapters.outbound.student import Students
 from careerlens.adapters.outbound.workspace import SqlWorkspace
 from careerlens.application.ports.core import Identity
 from careerlens.application.ports.readiness import DependencyReadiness
@@ -59,6 +60,7 @@ def build_app(
             SqlRecommendations(app.state.database.engine),
             SqlDrafts(app.state.database.engine),
             SqlCopilot(app.state.database.engine, resolved_settings),
+            Students(app.state.database.engine, app.state.objects),
         )
     )
     return app

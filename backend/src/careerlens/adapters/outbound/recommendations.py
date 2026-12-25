@@ -132,7 +132,20 @@ class SqlRecommendations:
                 profile_id(db, actor.id)
             profile = snapshot(db, actor.id) if actor else demo_profile()
             public = catalog(db, synthetic=actor is None)
-            pool = [r for r in public if eligible(profile, r)]
+            dismissed = (
+                set(
+                    db.scalars(
+                        text(
+                            "SELECT role_id FROM saved_roles WHERE owner_id=:o "
+                            "AND state='dismissed'"
+                        ),
+                        dict(o=actor.id),
+                    )
+                )
+                if actor
+                else set()
+            )
+            pool = [r for r in public if eligible(profile, r) and r.role_id not in dismissed]
             excluded = len(public) - len(pool)
             ids = [r.role_id for r in pool]
             query = query_text(profile)

@@ -41,4 +41,5 @@ smoke:
 	python scripts/smoke.py
 
 api-types:
+	cd backend && python -m uv run --locked python scripts/export_api.py
 	npm run generate:api-types --prefix frontend
