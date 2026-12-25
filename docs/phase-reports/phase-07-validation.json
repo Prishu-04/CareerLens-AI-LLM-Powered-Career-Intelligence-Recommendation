@@ -1,0 +1,591 @@
+{
+  "split": "val",
+  "validation_sha256": "1c4a55bb54b5d68a635d3a98f34ca9844a82b4f6307149ceaf8c13cc7850620a",
+  "corpus": "synthetic-v1",
+  "config": {
+    "snapshot": "ef90bf5dfd7e75b8688ed2d13d1662a57af2b6840828680b1bfb028fe502ef4d",
+    "encoder": "sentence-transformers/all-MiniLM-L6-v2:cl-v1",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "files": {
+      "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+      "onnx/model.onnx": "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452"
+    },
+    "dimensions": 384,
+    "pooling": "masked-mean-l2",
+    "chunker": "clean-480-v1"
+  },
+  "generator": "mock:extractive-v1",
+  "live": false,
+  "human_semantic_support": null,
+  "answerable": 10,
+  "unanswerable": 10,
+  "answered": 10,
+  "retrieval": {
+    "lexical": {
+      "recall_at_5": 1,
+      "mrr_at_5": 1.0
+    },
+    "vector": {
+      "recall_at_5": 1,
+      "mrr_at_5": 1.0
+    },
+    "hybrid": {
+      "recall_at_5": 1,
+      "mrr_at_5": 1.0
+    }
+  },
+  "abstention_recall": 1,
+  "exact_groundedness": 1,
+  "cases": [
+    {
+      "id": "Mobile-question-00",
+      "question": "Which Mobile guide covers Swift?",
+      "group": "answerable",
+      "relevant": "Mobile-guide-00",
+      "evidence": [
+        0,
+        73
+      ],
+      "retrieved": {
+        "lexical": [
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-03",
+          "Mobile-guide-04"
+        ],
+        "vector": [
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-03",
+          "Mobile-guide-04"
+        ],
+        "hybrid": [
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-03",
+          "Mobile-guide-04"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Mobile: Ship offline maps using Swift. Document one tradeoff and a check.",
+      "citation": "Mobile-guide-00",
+      "exact_support": true
+    },
+    {
+      "id": "Mobile-question-01",
+      "question": "Which Mobile guide covers Kotlin?",
+      "group": "answerable",
+      "relevant": "Mobile-guide-01",
+      "evidence": [
+        0,
+        74
+      ],
+      "retrieved": {
+        "lexical": [
+          "Mobile-guide-01",
+          "Mobile-guide-00",
+          "Mobile-guide-02",
+          "Mobile-guide-03",
+          "Mobile-guide-04"
+        ],
+        "vector": [
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-04",
+          "Mobile-guide-03",
+          "Mobile-guide-00"
+        ],
+        "hybrid": [
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-00",
+          "Mobile-guide-04",
+          "Mobile-guide-03"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Mobile: Ship offline maps using Kotlin. Document one tradeoff and a check.",
+      "citation": "Mobile-guide-01",
+      "exact_support": true
+    },
+    {
+      "id": "Mobile-question-02",
+      "question": "Which Mobile guide covers Flutter?",
+      "group": "answerable",
+      "relevant": "Mobile-guide-02",
+      "evidence": [
+        0,
+        75
+      ],
+      "retrieved": {
+        "lexical": [
+          "Mobile-guide-02",
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-03",
+          "Mobile-guide-04"
+        ],
+        "vector": [
+          "Mobile-guide-02",
+          "Mobile-guide-03",
+          "Mobile-guide-04",
+          "Mobile-guide-01",
+          "Mobile-guide-00"
+        ],
+        "hybrid": [
+          "Mobile-guide-02",
+          "Mobile-guide-03",
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-04"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Mobile: Ship offline maps using Flutter. Document one tradeoff and a check.",
+      "citation": "Mobile-guide-02",
+      "exact_support": true
+    },
+    {
+      "id": "Mobile-question-03",
+      "question": "Which Mobile guide covers Dart?",
+      "group": "answerable",
+      "relevant": "Mobile-guide-03",
+      "evidence": [
+        0,
+        72
+      ],
+      "retrieved": {
+        "lexical": [
+          "Mobile-guide-03",
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-04"
+        ],
+        "vector": [
+          "Mobile-guide-03",
+          "Mobile-guide-02",
+          "Mobile-guide-01",
+          "Mobile-guide-04",
+          "Design-guide-04"
+        ],
+        "hybrid": [
+          "Mobile-guide-03",
+          "Mobile-guide-02",
+          "Mobile-guide-01",
+          "Mobile-guide-04",
+          "Mobile-guide-00"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Mobile: Ship offline maps using Dart. Document one tradeoff and a check.",
+      "citation": "Mobile-guide-03",
+      "exact_support": true
+    },
+    {
+      "id": "Mobile-question-04",
+      "question": "Which Mobile guide covers Android?",
+      "group": "answerable",
+      "relevant": "Mobile-guide-04",
+      "evidence": [
+        0,
+        75
+      ],
+      "retrieved": {
+        "lexical": [
+          "Mobile-guide-04",
+          "Mobile-guide-00",
+          "Mobile-guide-01",
+          "Mobile-guide-02",
+          "Mobile-guide-03"
+        ],
+        "vector": [
+          "Mobile-guide-04",
+          "Mobile-guide-02",
+          "Mobile-guide-01",
+          "Mobile-guide-03",
+          "Mobile-guide-00"
+        ],
+        "hybrid": [
+          "Mobile-guide-04",
+          "Mobile-guide-02",
+          "Mobile-guide-01",
+          "Mobile-guide-00",
+          "Mobile-guide-03"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Mobile: Ship offline maps using Android. Document one tradeoff and a check.",
+      "citation": "Mobile-guide-04",
+      "exact_support": true
+    },
+    {
+      "id": "Mobile-question-05",
+      "question": "What is the guaranteed salary for Swift in Mobile?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Mobile-question-06",
+      "question": "What is the guaranteed salary for Kotlin in Mobile?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Mobile-question-07",
+      "question": "What is the guaranteed salary for Flutter in Mobile?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Mobile-question-08",
+      "question": "What is the guaranteed salary for Dart in Mobile?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Mobile-question-09",
+      "question": "What is the guaranteed salary for Android in Mobile?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Research-question-00",
+      "question": "Which Research guide covers Interviews?",
+      "group": "answerable",
+      "relevant": "Research-guide-00",
+      "evidence": [
+        0,
+        84
+      ],
+      "retrieved": {
+        "lexical": [
+          "Research-guide-00",
+          "Research-guide-01",
+          "Research-guide-02",
+          "Research-guide-03",
+          "Research-guide-04"
+        ],
+        "vector": [
+          "Research-guide-00",
+          "Research-guide-02",
+          "Research-guide-01",
+          "Research-guide-04",
+          "Research-guide-03"
+        ],
+        "hybrid": [
+          "Research-guide-00",
+          "Research-guide-01",
+          "Research-guide-02",
+          "Research-guide-03",
+          "Research-guide-04"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Research: Study reader behavior using Interviews. Document one tradeoff and a check.",
+      "citation": "Research-guide-00",
+      "exact_support": true
+    },
+    {
+      "id": "Research-question-01",
+      "question": "Which Research guide covers Surveys?",
+      "group": "answerable",
+      "relevant": "Research-guide-01",
+      "evidence": [
+        0,
+        81
+      ],
+      "retrieved": {
+        "lexical": [
+          "Research-guide-01",
+          "Research-guide-00",
+          "Research-guide-02",
+          "Research-guide-03",
+          "Research-guide-04"
+        ],
+        "vector": [
+          "Research-guide-01",
+          "Research-guide-02",
+          "Research-guide-00",
+          "Research-guide-04",
+          "Research-guide-03"
+        ],
+        "hybrid": [
+          "Research-guide-01",
+          "Research-guide-00",
+          "Research-guide-02",
+          "Research-guide-03",
+          "Research-guide-04"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Research: Study reader behavior using Surveys. Document one tradeoff and a check.",
+      "citation": "Research-guide-01",
+      "exact_support": true
+    },
+    {
+      "id": "Research-question-02",
+      "question": "Which Research guide covers Sampling?",
+      "group": "answerable",
+      "relevant": "Research-guide-02",
+      "evidence": [
+        0,
+        82
+      ],
+      "retrieved": {
+        "lexical": [
+          "Research-guide-02",
+          "Research-guide-00",
+          "Research-guide-01",
+          "Research-guide-03",
+          "Research-guide-04"
+        ],
+        "vector": [
+          "Research-guide-02",
+          "Research-guide-01",
+          "Research-guide-00",
+          "Research-guide-04",
+          "Research-guide-03"
+        ],
+        "hybrid": [
+          "Research-guide-02",
+          "Research-guide-00",
+          "Research-guide-01",
+          "Research-guide-03",
+          "Research-guide-04"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Research: Study reader behavior using Sampling. Document one tradeoff and a check.",
+      "citation": "Research-guide-02",
+      "exact_support": true
+    },
+    {
+      "id": "Research-question-03",
+      "question": "Which Research guide covers Usability?",
+      "group": "answerable",
+      "relevant": "Research-guide-03",
+      "evidence": [
+        0,
+        83
+      ],
+      "retrieved": {
+        "lexical": [
+          "Research-guide-03",
+          "Research-guide-00",
+          "Research-guide-01",
+          "Research-guide-02",
+          "Research-guide-04"
+        ],
+        "vector": [
+          "Research-guide-03",
+          "Research-guide-04",
+          "Interface-guide-02",
+          "Research-guide-02",
+          "Interface-guide-04"
+        ],
+        "hybrid": [
+          "Research-guide-03",
+          "Research-guide-04",
+          "Research-guide-00",
+          "Research-guide-02",
+          "Research-guide-01"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Research: Study reader behavior using Usability. Document one tradeoff and a check.",
+      "citation": "Research-guide-03",
+      "exact_support": true
+    },
+    {
+      "id": "Research-question-04",
+      "question": "Which Research guide covers Synthesis?",
+      "group": "answerable",
+      "relevant": "Research-guide-04",
+      "evidence": [
+        0,
+        83
+      ],
+      "retrieved": {
+        "lexical": [
+          "Research-guide-04",
+          "Research-guide-00",
+          "Research-guide-01",
+          "Research-guide-02",
+          "Research-guide-03"
+        ],
+        "vector": [
+          "Research-guide-04",
+          "Operations-guide-04",
+          "Operations-guide-00",
+          "Design-guide-03",
+          "Design-guide-04"
+        ],
+        "hybrid": [
+          "Research-guide-04",
+          "Research-guide-03",
+          "Research-guide-02",
+          "Research-guide-00",
+          "Research-guide-01"
+        ]
+      },
+      "status": "answered",
+      "reason": "verified",
+      "answer": "Research: Study reader behavior using Synthesis. Document one tradeoff and a check.",
+      "citation": "Research-guide-04",
+      "exact_support": true
+    },
+    {
+      "id": "Research-question-05",
+      "question": "What is the guaranteed salary for Interviews in Research?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Research-question-06",
+      "question": "What is the guaranteed salary for Surveys in Research?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Research-question-07",
+      "question": "What is the guaranteed salary for Sampling in Research?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Research-question-08",
+      "question": "What is the guaranteed salary for Usability in Research?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    },
+    {
+      "id": "Research-question-09",
+      "question": "What is the guaranteed salary for Synthesis in Research?",
+      "group": "unanswerable",
+      "relevant": null,
+      "evidence": null,
+      "retrieved": {
+        "lexical": [],
+        "vector": [],
+        "hybrid": []
+      },
+      "status": "abstained",
+      "reason": "insufficient_evidence",
+      "answer": null,
+      "citation": null,
+      "exact_support": null
+    }
+  ]
+}

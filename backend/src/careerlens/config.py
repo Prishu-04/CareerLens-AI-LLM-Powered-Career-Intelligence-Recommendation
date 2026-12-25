@@ -30,8 +30,9 @@ class Settings(BaseSettings):
     extraction_key: SecretStr = SecretStr("")
     essay_provider_approved: bool = False
     chat_provider: Literal["mock", "openai", "disabled"] = "mock"
-    chat_model: str = Field(default="",pattern=r"^[a-zA-Z0-9._-]{0,100}$")
+    chat_model: str = Field(default="", pattern=r"^[a-zA-Z0-9._-]{0,100}$")
     chat_openai_key: SecretStr = SecretStr("")
+    chat_cross_encoder_sha256: str = Field(default="", pattern=r"^([0-9a-f]{64})?$")
     essay_model: str = Field(default="", pattern=r"^[a-zA-Z0-9._-]{0,100}$")
     essay_openai_key: SecretStr = SecretStr("")
 

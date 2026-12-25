@@ -33,6 +33,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       CHAT_PROVIDER: ${CHAT_PROVIDER:-mock}
+      CHAT_CROSS_ENCODER_SHA256: ${CHAT_CROSS_ENCODER_SHA256:-}
       CHAT_MODEL: ${CHAT_MODEL:-}
       CHAT_OPENAI_KEY: ${CHAT_OPENAI_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -49,6 +50,7 @@ services:
       OBJECT_ROOT: /app/private
     volumes:
       - private_objects:/app/private
+      - ./backend/artifacts/cross-encoder:/app/artifacts/cross-encoder:ro
       - ./backend/artifacts/minilm:/app/artifacts/minilm:ro
       - ./backend/ranking:/app/ranking:ro
     ports:

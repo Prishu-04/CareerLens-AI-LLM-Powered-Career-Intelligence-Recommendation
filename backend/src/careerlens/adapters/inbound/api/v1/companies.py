@@ -119,6 +119,7 @@ def company_routes(
         if not actor.manages_corpus():
             raise HTTPException(403)
         with engine.begin() as db:
+            db.execute(text("UPDATE corpus_state SET epoch=epoch+1"))
             row = db.execute(
                 text(
                     "UPDATE reviews SET withdrawn_at=now() WHERE id=:id "

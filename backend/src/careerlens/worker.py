@@ -127,7 +127,7 @@ def main() -> None:
             logger.info("essay_job_transition")
         company_processed = company_analysis_job()
         if run_ingest(engine):
-            processed=True
+            processed = True
             logger.info("ingest_job_transition")
         if company_processed:
             logger.info("company_analysis_job_transition")

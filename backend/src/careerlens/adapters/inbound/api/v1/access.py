@@ -8,8 +8,8 @@ from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field
 
-from careerlens.application.ports.core import Identity, Transactions
 from careerlens.application.ports.copilot import Copilot
+from careerlens.application.ports.core import Identity, Transactions
 from careerlens.application.ports.essay import Drafts
 from careerlens.application.ports.ranking import Recommendations
 from careerlens.application.ports.resume import Workspace
@@ -181,7 +181,7 @@ def routes(
     )
     router.include_router(ranking_routes(recommendations, reader, mutation))
     router.include_router(essay_routes(essays, reader, mutation, settings.app_env))
-    router.include_router(chat_routes(copilot,reader,mutation,settings.app_env=="production"))
+    router.include_router(chat_routes(copilot, reader, mutation, settings.app_env == "production"))
     if hasattr(tx, "engine"):
         router.include_router(company_routes(tx.engine, reader, mutation))
     return router
