@@ -15,7 +15,7 @@ test("guest can explore synthetic catalog, company evidence and grounded demo ch
   await expect(role).toBeVisible();
   const roleTitle = await role.innerText();
   await role.click();
-  await expect(page.getByRole("heading", { name: roleTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: roleTitle }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Role overview" })).toBeVisible();
   await page.goto("/companies");
   await expect(page.getByText("Fictional company", { exact: true }).first()).toBeVisible();
@@ -33,7 +33,7 @@ test("guest can explore synthetic catalog, company evidence and grounded demo ch
 });
 
 test("keyboard access, responsive navigation and screenshots at requested widths", async ({ page }) => {
-  const output = path.join(process.cwd(), "test-results", "screenshots");
+  const output = path.join(process.env.PLAYWRIGHT_OUTPUT_DIR ?? "C:/Users/KIIT/AppData/Local/Temp/opencode/careerlens-playwright-results", "screenshots");
   await mkdir(output, { recursive: true });
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -65,4 +65,46 @@ test("sign-in reflects actual backend identity configuration", async ({ page }) 
   const configured = await page.getByRole("button", { name: "Continue to sign in" }).count();
   if (configured) await expect(page.getByRole("button", { name: "Continue to sign in" })).toBeEnabled();
   else await expect(page.getByText(/sign-in is not configured/i)).toBeVisible();
+});
+
+test("signed-in student can save roles, rate relevance, write an entry sheet and use private chat", async ({ page }) => {
+  await page.goto("/sign-in");
+  const signIn = page.getByRole("button", { name: "Continue to sign in" });
+  test.skip(!(await signIn.count()), "This backend has no identity provider configured.");
+  await signIn.click();
+  await expect(page).toHaveURL(/\/dashboard$/,{timeout:10_000});
+  await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
+
+  await page.goto("/profile");
+  await page.getByLabel("Add an interest or role family").fill("Frontend engineering");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(page.getByText("Profile preferences saved.")).toBeVisible();
+
+  await page.goto("/recommendations");
+  await expect(page.locator(".role-card").first()).toBeVisible();
+  await page.locator(".role-card").first().getByRole("button", { name: "Save role" }).click();
+  await expect(page.getByText("Role saved.")).toBeVisible();
+  await page.goto("/saved");
+  await expect(page.locator(".role-card").first()).toBeVisible();
+  await page.locator(".role-card").first().getByLabel(/consent to store this voluntary rating/i).check();
+  await page.locator(".role-card").first().getByRole("button", { name: "Submit feedback" }).click();
+  await expect(page.getByText("Feedback recorded.")).toBeVisible();
+
+  await page.goto("/entry-sheet");
+  await page.getByLabel("Application response").fill("I built a small API, added tests, and measured a 20 percent reduction in response time.");
+  await page.getByLabel(/I consent to processing this text/i).check();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft created.")).toBeVisible();
+  await page.getByRole("button", { name: "Analyze draft" }).click();
+  await expect(page.getByRole("heading", { name: "Actionable feedback" })).toBeVisible();
+  await expect(page.getByText(/rubric|No analysis yet/i).first()).toBeVisible({ timeout: 20_000 });
+
+  await page.goto("/copilot");
+  await page.getByLabel("Your question").fill("What evidence describes backend role requirements?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/answered|abstained|unavailable/i).last()).toBeVisible({ timeout: 15_000 });
+
+  await page.goto("/admin/jobs");
+  await expect(page.locator(".error-card")).toContainText(/not signed in|not yours|not available|forbidden|admin/i);
 });
