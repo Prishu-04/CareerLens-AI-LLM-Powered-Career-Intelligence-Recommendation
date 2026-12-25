@@ -26,7 +26,7 @@ function RoleCard({ role, rank, score, actions }: { role: Role; rank?: number; s
 
 export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
   const pathname = usePathname(); const searchParams = useSearchParams(); const router = useRouter();
-  const path = forcedPath ?? pathname; const parts = path.split("/").filter(Boolean); const route = parts[0] ?? "home"; const id = parts[1] ? decodeURIComponent(parts[1]) : "";
+  const path = forcedPath ?? pathname; const parts = path.split("/").filter(Boolean); const route = parts[0] ?? "home"; const id = parts[1] ? decodeURIComponent(parts[1]) : ""; const segment = parts[1] ?? "";
   const [data, setData] = useState<unknown>(null); const [me, setMe] = useState<Me | null>(null); const [csrf, setCsrf] = useState(""); const [error, setError] = useState(""); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [toast, setToast] = useState(""); const [query, setQuery] = useState(searchParams.get("q") ?? ""); const [search, setSearch] = useState(searchParams.get("q") ?? ""); const [consent, setConsent] = useState(false);
   const isDemo = route === "demo"; const isProtected = protectedRoutes.has(path);
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -57,12 +57,12 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
       else if (route === "copilot") { try { const who = await api<Me>("/me", { signal }); setMe(who); setCsrf(who.csrf); result = await api<string[]>("/chat/sessions?limit=20", { signal }); } catch (authError) { if (authError instanceof ApiFailure && authError.status === 401) result = []; else throw authError; } }
       else if (route === "saved") result = await api<Dashboard>("/dashboard", { signal });
       else if (route === "settings") result = await api<Schema["Features"]>("/features", { signal });
-      else if (route === "admin" && parts[1] === "corpus") { const [corpus, events, models] = await Promise.all([api<Record<string, unknown>>("/admin/corpus?limit=20", { signal }), api<unknown[]>("/admin/corpus/events?limit=20", { signal }), api<Record<string, string>>("/admin/models", { signal })]); result = { corpus, events, models }; }
-      else if (route === "admin" && parts[1] === "jobs") { const [jobs, metrics] = await Promise.all([api<unknown[]>("/admin/jobs?limit=30", { signal }), api<Record<string, unknown>>("/admin/metrics", { signal })]); result = { jobs, metrics }; }
+      else if (route === "admin" && segment === "corpus") { const [corpus, events, models] = await Promise.all([api<Record<string, unknown>>("/admin/corpus?limit=20", { signal }), api<unknown[]>("/admin/corpus/events?limit=20", { signal }), api<Record<string, string>>("/admin/models", { signal })]); result = { corpus, events, models }; }
+      else if (route === "admin" && segment === "jobs") { const [jobs, metrics] = await Promise.all([api<unknown[]>("/admin/jobs?limit=30", { signal }), api<Record<string, unknown>>("/admin/metrics", { signal })]); result = { jobs, metrics }; }
       setData(result);
     } catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) { setError(errorText(e)); setData(null); } }
     finally { setLoading(false); }
-  }, [path, route, id, search, searchParams, isProtected, csrf, parts[1]]);
+  }, [path, route, id, search, searchParams, isProtected, csrf, segment]);
   // The callback starts an external fetch lifecycle and updates loading state around that request.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
