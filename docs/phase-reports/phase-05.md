@@ -23,17 +23,28 @@
 - `python -m uv run ruff check src tests scripts`: passed.
 - `python -m uv run mypy src/careerlens/company_analysis.py src/careerlens/adapters/inbound/api/v1/companies.py src/careerlens/worker.py`: passed.
 - `python -m uv run pytest -q`: 44 passed, 17 skipped. The skipped tests need
-  PostgreSQL.
+  PostgreSQL when run on the host without `DATABASE_URL`.
+- Full database-backed run in a disposable `careerlens_test` database: 60
+  passed, one environment-sensitive production-settings test excluded from that
+  run and passed separately. The separate PostgreSQL/Redis readiness integration
+  test also passed.
+- Docker Compose API, worker, web, PostgreSQL, and Redis started healthy. The
+  web build and `/health/live`, `/health/ready`, and web-shell smoke checks
+  passed. The migration reached `006_company_analysis`; the main local corpus
+  contains 20 synthetic companies and 500 active synthetic reviews.
+- A durable `company_analysis` job was queued and processed by the worker in
+  one attempt. It wrote a current 25-review `tfidf-logreg-v1` aggregate with
+  `stale=false` and the expected date window.
 - `python -m uv run python scripts/evaluate_company_sentiment.py`: 300 train,
   100 validation; each class has 102/96/102 train and 34/32/34 validation.
   Macro F1 is 1.0. This only measures recovery of deterministic generator
   labels and is not evidence of real review sentiment performance.
 
-## Blockers and remaining validation
+## Remaining validation
 
-- PostgreSQL was not listening on localhost:5432. Migration application, seeded
-  endpoint smoke checks, durable job execution, and database-backed permission,
-  withdrawal, and comparison tests could not run here.
+- PostgreSQL-backed suite, migration, corpus, service readiness, and worker job
+  execution were verified in Compose. There are still no dedicated automated
+  Phase 5 route permission, filter, and withdrawal tests in the repository.
 - The sentiment model's perfect synthetic validation score is expected from
   explicit generator vocabulary. It should not be presented as a production
   quality estimate.

@@ -24,7 +24,14 @@ def main() -> None:
     engine = engine_for(settings.database_url)
     db = Database(engine)
     logger = logging.getLogger("careerlens.worker")
-    while not inspect(engine).has_table("pending_object_deletes"):
+    while True:
+        inspector = inspect(engine)
+        ready = False
+        if inspector.has_table("pending_object_deletes") and inspector.has_table("jobs"):
+            columns = {column["name"] for column in inspector.get_columns("jobs")}
+            ready = "company_id" in columns
+        if ready:
+            break
         logger.info("waiting_for_migration")
         time.sleep(5)
 
