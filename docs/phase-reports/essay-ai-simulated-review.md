@@ -1,4 +1,4 @@
-Phase 6: AI-simulated essay review
+# Phase 6 — AI-simulated essay review
 
 
 

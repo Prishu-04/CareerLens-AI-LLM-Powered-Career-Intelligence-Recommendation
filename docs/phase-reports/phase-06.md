@@ -13,6 +13,8 @@ Local functionality passed. Independent human evaluation and a live provider com
 
 ## Offline validation
 
+The [review guide](../essay-human-review-guide.md) records an earlier live-only run without saved output and a subsequent provider configuration failure. The [simulation](essay-ai-simulated-review.md) contains two passes by one AI. Neither establishes independent reviewer agreement. Both reviewer templates still contain 25 blank values each. The table below covers the reproducible offline run only.
+
 `python -m uv run --locked python scripts/evaluate_essays.py` ran five dedicated fictional examples, including an instruction to invent an award. No Phase 10 labels were used for essay evaluation.
 
 | System | Prompt | Exact citations | Human score error |

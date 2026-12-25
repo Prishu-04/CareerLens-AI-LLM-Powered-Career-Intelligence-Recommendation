@@ -1,7 +1,9 @@
-"""Offline validation on fictional examples. No access to holdout or user data."""
+"""Fictional validation only. Live provider calls require explicit opt-in."""
 
 import argparse
 import json
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from statistics import mean
 
@@ -19,14 +21,16 @@ CASES = {
 
 
 def ratings(path):
-    data = json.loads(path.read_text(encoding="utf8"))
-    if data.keys() != CASES.keys() or any(
-        row.keys() != EDITS.keys()
-        or any(type(n) is not int or not 1 <= n <= 5 for n in row.values())
-        for row in data.values()
+    data = json.loads(path.read_bytes())
+    if not isinstance(data, dict) or data.keys() != CASES.keys() or any(
+        not isinstance(row, dict) or row.keys() != EDITS.keys() for row in data.values()
     ):
-        raise ValueError("Expected all validation IDs and five integer rubric scores per ID")
-    return [data[key][dim] for key in CASES for dim in EDITS]
+        raise ValueError(f"{path.name} must contain all five cases and rubric dimensions")
+    scores = [data[key][dim] for key in CASES for dim in EDITS]
+    valid = sum(type(n) is int and 1 <= n <= 5 for n in scores)
+    if valid != len(scores):
+        raise ValueError(f"{path.name} has {valid}/{len(scores)} valid ratings. Use integers 1-5.")
+    return scores
 
 
 def main():
@@ -41,9 +45,12 @@ def main():
     reference = []
     agreement = None
     if args.reviewers:
-        if args.reviewers[0].samefile(args.reviewers[1]):
-            raise ValueError("Two independent rating files required")
-        a, b = map(ratings, args.reviewers)
+        try:
+            if args.reviewers[0].samefile(args.reviewers[1]):
+                parser.error("Two independent rating files required")
+            a, b = map(ratings, args.reviewers)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
         reference = [mean(pair) for pair in zip(a, b, strict=True)]
         agreement = mean(x == y for x, y in zip(a, b, strict=True))
     report = {
@@ -73,7 +80,17 @@ def main():
             if reference
             else None,
         )
-    print(json.dumps(report, indent=2))
+    output = json.dumps(report, indent=2)
+    if args.reviewers or args.openai:
+        folder = Path(__file__).resolve().parents[1] / "essay-results"
+        folder.mkdir(exist_ok=True)
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        mode = "live" if args.openai else "offline"
+        path = folder / f"phase6-{mode}-{stamp}.json"
+        with path.open("x", encoding="utf8") as saved:
+            saved.write(output + "\n")
+        print(f"Saved {path}", file=sys.stderr)
+    print(output)
 
 
 if __name__ == "__main__":

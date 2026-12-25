@@ -1,4 +1,4 @@
-Phase 6: AI-simulated essay review
+# Archived duplicate of the [AI simulation](../essay-ai-simulated-review.md)
 
 
 
