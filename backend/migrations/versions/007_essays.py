@@ -23,7 +23,8 @@ def upgrade() -> None:
       ADD CONSTRAINT jobs_failure_check CHECK(failure IN ('lease_expired','temporary','permanent',
         'provider_unavailable','invalid_output','invalid_source','taxonomy_unavailable',
         'provider_timeout','provider_quota','stale_role','consent_required','token_budget'));
-    ALTER TABLE essay_feedback ADD COLUMN model_version text,
+    ALTER TABLE essay_feedback DROP CONSTRAINT essay_feedback_essay_id_owner_id_fkey,
+      ADD COLUMN model_version text,
       ADD COLUMN draft_version int, ADD COLUMN mode text,
       ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(),
       ADD CONSTRAINT feedback_draft FOREIGN KEY(essay_id,owner_id)
