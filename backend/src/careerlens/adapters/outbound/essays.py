@@ -86,9 +86,10 @@ class SqlDrafts:
 
     def read(self, owner: UUID, eid: UUID) -> dict[str, object]:
         with self.engine.begin() as db:
-            result = dict(draft(db, owner, eid))
+            row = draft(db, owner, eid)
+            result = dict(row)
             try:
-                current_role(db, draft(db, owner, eid))
+                current_role(db, row)
             except DraftError:
                 result.update(stale_role=True, feedback=[])
             else:
@@ -201,6 +202,7 @@ def run_essay(engine: Engine, provider: EssayLLM | None = None) -> bool:
             result = assess(row["body"], role, selected, consent=task.consent_at is not None)
             if not queue.finish(lease):
                 raise AnalysisError(Failure.EXPIRED)
+            rubric = json.dumps(result.pop("rubric"))
             db.execute(
                 text("""INSERT INTO essay_feedback(id,owner_id,essay_id,draft_version,
                 rubric,spans,prompt_version,model_version,mode)
@@ -212,7 +214,8 @@ def run_essay(engine: Engine, provider: EssayLLM | None = None) -> bool:
                     owner=task.owner_id,
                     eid=task.essay_id,
                     version=row["version"],
-                    **{**result, "rubric": json.dumps(result["rubric"])},
+                    rubric=rubric,
+                    **result,
                 ),
             )
         return True

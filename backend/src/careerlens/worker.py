@@ -119,14 +119,14 @@ def main() -> None:
             sweep(engine, objects)
             next_cleanup = time.monotonic() + 60
         processed = run_extraction(engine, objects, provider)
+        if processed:
+            logger.info("extraction_job_transition")
         if run_essay(engine, reviewer):
             processed = True
             logger.info("essay_job_transition")
         company_processed = company_analysis_job()
         if company_processed:
             logger.info("company_analysis_job_transition")
-        if processed:
-            logger.info("extraction_job_transition")
         if run_once(db, probe):
             logger.info("test_job_transition")
         elif not processed and not company_processed:
