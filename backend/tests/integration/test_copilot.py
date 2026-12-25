@@ -88,6 +88,19 @@ def test_admin_job_and_atomicity(stack):
     assert admin.get(BASE + "/jobs/" + result.json()["id"]).json()["state"] == "succeeded"
     assert admin.get(ADMIN + "events").json()[0]["action"] == "reindex"
     assert admin.get(BASE + "/admin/jobs").status_code == 200
+    with engine.connect() as db:
+        ordinary = retrieve(db, QUESTION, FixtureEncoder())
+        ranked = retrieve(
+            db,
+            QUESTION,
+            FixtureEncoder(),
+            rerank=lambda q, cards: [float(i) for i in range(len(cards))],
+        )
+        assert len(ranked) == 5 and ranked[0] != ordinary[0]
+        db.execute(
+            text("UPDATE source_documents SET lineage='changed' WHERE id=:s"), dict(s=SOURCE)
+        )
+        assert SOURCE not in [c.document_id for c in retrieve(db, QUESTION, FixtureEncoder())]
 
     class Broken(FixtureEncoder):
         batches = 0

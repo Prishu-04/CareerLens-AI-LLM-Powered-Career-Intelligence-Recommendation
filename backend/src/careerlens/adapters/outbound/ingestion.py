@@ -16,7 +16,7 @@ from careerlens.domain.core import Actor, Failure, Job, ReplayConflict
 from careerlens.domain.ranking import EMBEDDING
 from careerlens.seed import seed
 
-from .minilm import FILES, REVISION, local_encoder, validate
+from .minilm import FILES, REVISION, MiniLM, local_encoder, validate
 from .queue import JobRepository, job
 
 SNAPSHOT = "ef90bf5dfd7e75b8688ed2d13d1662a57af2b6840828680b1bfb028fe502ef4d"
@@ -71,6 +71,7 @@ def event(
     count: int,
     job_id: UUID | None = None,
     source: str | None = None,
+    fixture: bool = False,
 ) -> int:
     return int(
         db.execute(
@@ -81,7 +82,7 @@ def event(
                 actor=owner,
                 job=job_id,
                 action=action,
-                config=json.dumps(CONFIG),
+                config=json.dumps({**CONFIG, "fixture": True} if fixture else CONFIG),
                 source=source,
                 version=VERSION,
                 count=count,
@@ -143,7 +144,9 @@ def publish(
             )
     if not batch:
         raise ValueError("empty publication")
-    publication = event(db, action, owner, len(batch), job_id)
+    publication = event(
+        db, action, owner, len(batch), job_id, fixture=not isinstance(encoder, MiniLM)
+    )
     for offset in range(0, len(batch), 32):
         part = batch[offset : offset + 32]
         vectors = encoder.encode([str(item["body"]) for item in part])

@@ -74,6 +74,8 @@ def card(row: RowMapping) -> Card | None:
 
 
 def resolve(db: Connection, cid: UUID) -> Card | None:
+    db.execute(text("SET LOCAL statement_timeout='3s'"))
+    db.execute(text("SELECT epoch FROM corpus_state FOR SHARE"))
     row = (
         db.execute(
             text(
