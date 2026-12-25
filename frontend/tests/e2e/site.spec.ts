@@ -69,7 +69,8 @@ test("sign-in reflects actual backend identity configuration", async ({ page }) 
 
 test("signed-in student can save roles, rate relevance, write an entry sheet and use private chat", async ({ page }) => {
   await page.goto("/sign-in");
-  const signIn = page.getByRole("button", { name: "Continue to sign in" });
+  const signIn = page.getByRole("link", { name: "Continue to sign in" });
+  await expect(signIn.or(page.getByText(/sign-in is not configured/i))).toBeVisible();
   test.skip(!(await signIn.count()), "This backend has no identity provider configured.");
   await signIn.click();
   await expect(page).toHaveURL(/\/dashboard$/,{timeout:10_000});
