@@ -76,7 +76,8 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
   if (route === "sign-in") return <SignIn />;
   if (route === "methodology") return <Methodology />;
   if (route === "privacy") return <Privacy />;
-  const staleView = (route === "roles" && id && !record(data).role_id) || (route === "companies" && id && !record(data).company_id) || (route === "profile" && (!record(data).profile || !record(data).features));
+  const currentData = record(data);
+  const staleView = (route === "roles" && id && !currentData.role_id) || (route === "companies" && id && !currentData.company_id) || (route === "profile" && (!currentData.profile || !currentData.features)) || (route === "saved" && !Array.isArray(currentData.saved));
   if (loading || staleView) return <main id="main" className="page-wrap"><div className="page-heading"><div><p className="eyebrow">Loading workspace</p><h1>{currentLabel}</h1></div></div><div className="grid"><div className="skeleton"/><div className="skeleton"/><div className="skeleton"/></div><p className="screen-reader-only" role="status">Loading {currentLabel}</p></main>;
   if (error) return <main id="main" className="page-wrap"><Heading title={currentLabel} detail={headingDetail}/><ErrorPanel error={error} retry={() => void load()}/>{error.includes("Sign in") && <p className="section"><Link className="button button-primary" href="/sign-in">Go to sign in</Link></p>}</main>;
 
