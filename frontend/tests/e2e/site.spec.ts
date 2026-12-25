@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+
+test("guest can explore synthetic catalog, company evidence and grounded demo chat", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /see what you bring/i })).toBeVisible();
+  await page.getByRole("link", { name: /explore the synthetic demo/i }).click();
+  await expect(page.getByText(/fictional demo data/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /example profile/i })).toBeVisible();
+  await page.getByRole("link", { name: "Browse full catalog" }).click();
+  await expect(page.getByRole("heading", { name: "Explore roles" })).toBeVisible();
+  const role = page.locator(".role-card h3 a").first();
+  await expect(role).toBeVisible();
+  await role.click();
+  await expect(page.getByRole("heading", { name: "Role overview" })).toBeVisible();
+  await page.goto("/companies");
+  await expect(page.getByText("Fictional company", { exact: true }).first()).toBeVisible();
+  const company = page.locator(".card h2 a").first();
+  const companyName = await company.innerText();
+  await company.click();
+  await expect(page.getByRole("heading", { name: "Sentiment counts" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Accessible review distribution counts" })).toBeVisible();
+  await page.goto("/copilot");
+  await page.getByLabel("Your question").fill(`What evidence is available for ${companyName}?`);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/Synthetic evidence|abstained|unavailable/i).last()).toBeVisible({ timeout: 15_000 });
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { name: "Privacy and data" })).toBeVisible();
+});
+
+test("keyboard access, responsive navigation and screenshots at requested widths", async ({ page }) => {
+  const output = path.join(process.cwd(), "test-results", "screenshots");
+  await mkdir(output, { recursive: true });
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /explore the synthetic demo/i })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
+    await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  await menu.focus(); await page.keyboard.press("Enter");
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore", exact: true })).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const duration = await page.locator("html").evaluate((el) => getComputedStyle(el).scrollBehavior);
+  expect(duration).toBe("auto");
+});
+
+test("protected views show backend authorization expiry clearly", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page.getByRole("alert")).toContainText(/session has expired|not signed in/i);
+  await expect(page.getByRole("link", { name: "Go to sign in" })).toBeVisible();
+});
+
+test("sign-in reflects actual backend identity configuration", async ({ page }) => {
+  await page.goto("/sign-in");
+  const configured = await page.getByRole("button", { name: "Continue to sign in" }).count();
+  if (configured) await expect(page.getByRole("button", { name: "Continue to sign in" })).toBeEnabled();
+  else await expect(page.getByText(/sign-in is not configured/i)).toBeVisible();
+});

@@ -11,6 +11,7 @@
     "start": "node .next/standalone/server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
     "generate:api-types": "openapi-typescript ../docs/openapi-v1.json -o lib/api/schema.d.ts"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.3",
+    "@playwright/test": "^1.66.1",
     "@types/node": "24.10.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
