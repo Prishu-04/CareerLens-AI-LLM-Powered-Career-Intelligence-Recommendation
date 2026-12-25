@@ -31,7 +31,8 @@ async function forward(request: Request, context: Context) {
   }
   if (!headers.has("x-request-id")) headers.set("x-request-id", crypto.randomUUID());
   try {
-    const upstream = await fetch(`${base}/api/v1/${clean}${incoming.search}`, {
+    const upstreamPath = clean === "health/ready" ? "/health/ready" : `/api/v1/${clean}`;
+    const upstream = await fetch(`${base}${upstreamPath}${incoming.search}`, {
       method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
       cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000),
     });
