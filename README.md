@@ -469,6 +469,8 @@ Build an original, professional editorial career workspace with clean informatio
 
 Use real or appropriately licensed visual assets only where they help explain the product; prioritize recommendations, evidence cards, comparisons and charts over decorative content. Provide responsive mobile navigation, keyboard access, visible focus, semantic labels, reduced-motion support, accessible chart summaries, contrast and non-color status indicators. No fake buttons, placeholder dashboards or fabricated live metrics.
 
+Current frontend asset and license record: [docs/frontend-assets.md](docs/frontend-assets.md).
+
 ### 8.2 Routes and interactions
 
 | Route | Page content / behaviors |

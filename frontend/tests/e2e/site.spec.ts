@@ -39,6 +39,7 @@ test("keyboard access, responsive navigation and screenshots at requested widths
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("link", { name: /explore the synthetic demo/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "API ready" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
     await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true });
@@ -58,6 +59,14 @@ test("protected views show backend authorization expiry clearly", async ({ page 
   await page.goto("/dashboard");
   await expect(page.locator(".error-card")).toContainText(/session has expired|not signed in/i);
   await expect(page.getByRole("link", { name: "Go to sign in" })).toBeVisible();
+});
+
+test("provider failure is reported and can be retried by the user", async ({ page }) => {
+  await page.route("**/api/v1/demo/chat", (route) => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ code: "provider_unavailable", message: "The demo provider is temporarily unavailable.", request_id: "e2e-provider-failure", details: {} }) }));
+  await page.goto("/copilot");
+  await page.getByLabel("Your question").fill("What evidence is available?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.locator(".error-card")).toContainText("temporarily unavailable");
 });
 
 test("sign-in reflects actual backend identity configuration", async ({ page }) => {
