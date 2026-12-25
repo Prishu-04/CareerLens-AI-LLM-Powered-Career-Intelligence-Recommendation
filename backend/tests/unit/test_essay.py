@@ -100,6 +100,8 @@ def test_transport(status, reason):
 
 
 def test_fail_closed():
+    with pytest.raises(AnalysisError, match="token_budget"):
+        assess("A. " * 33)
     reviewer = adapter(lambda _: pytest.fail("unexpected dispatch"))
     with pytest.raises(AnalysisError, match="consent_required"):
         assess(FICTION, provider=reviewer)

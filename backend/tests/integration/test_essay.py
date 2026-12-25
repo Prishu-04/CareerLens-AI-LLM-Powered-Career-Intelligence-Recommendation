@@ -173,3 +173,27 @@ def test_guest_has_only_fixed_example(users):
     me.cookies.clear()
     assert me.get(PATH).status_code == 401
     assert me.get("/api/v1/demo/essays?body=override").json()["body"] == FICTION
+
+
+def test_worker_rechecks_consent_and_rejects_forgery(engine, users):
+    class Forged(FixtureReviewer):
+        def assess(self, prompt, schema):
+            return {"clarity": {"score": 5, "quote": "Invented award"}}
+
+    me, _ = users
+    url = PATH + "/" + me.post(PATH, json=dict(body=FICTION)).json()["id"]
+    try:
+        for expected in ("consent_required", "invalid_output", "provider_unavailable"):
+            me.headers["Idempotency-Key"] = uuid4().hex
+            mode = "openai" if expected == "provider_unavailable" else "mock"
+            jid = me.post(url + "/analyze", json=dict(version=1, mode=mode, consent=True)).json()[
+                "id"
+            ]
+            if expected == "consent_required":
+                with engine.begin() as db:
+                    db.execute(text("UPDATE jobs SET consent_at=NULL WHERE id=:id"), dict(id=jid))
+            assert run_essay(engine, Forged())
+            assert me.get(JOBS + jid).json()["failure"] == expected
+            assert me.get(url).json()["feedback"] == []
+    finally:
+        me.delete(url)
