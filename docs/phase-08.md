@@ -1,6 +1,6 @@
 # Phase 8 — Versioned API and student workspace
 
-The canonical contract is generated from FastAPI. `make api-types` exports [`openapi-v1.json`](openapi-v1.json) and regenerates [`schema.d.ts`](../frontend/lib/api/schema.d.ts). Do not edit either output by hand. README's API table is the concise route map; this page records actual limits and deviations.
+The canonical development contract is generated from FastAPI. `make api-types` exports [`openapi-v1.json`](openapi-v1.json) and regenerates [`schema.d.ts`](../frontend/lib/api/schema.d.ts). Check both for drift. The [web proxy](../frontend/app/api/v1/%5B...path%5D/route.ts) allows selected methods and paths. Direct API routes and browser routes differ. Use `GET /api/v1/features` before offering environment-dependent actions. Production disables interactive API documentation and the schema endpoint. `GET /api/health/ready` on web forwards to `GET /health/ready` on the private API.
 
 ## Local checks
 

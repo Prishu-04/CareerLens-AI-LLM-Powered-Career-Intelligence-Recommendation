@@ -1,4 +1,4 @@
-# CareerLens AI architecture lock (Phase 0)
+# CareerLens AI architecture and implementation boundaries
 
 **Status:** See [Phase 10 evidence](phase-reports/phase-10.md) for evaluation limits and [Phase 11 evidence](phase-reports/phase-11.md) for local production builds, Terraform validation and open staging gates. The module map below describes target product behavior.
 
@@ -6,7 +6,7 @@
 
 The initial audit date was 2026-12-24. This page records the architecture baseline and should not be used as a current repository inventory; current phase state and environment observations are recorded in `docs/phase-reports/`.
 
-The Phase 11 environment check on 2026-12-27 found Docker CLI 29.9.3 with a working Linux engine and local CareerLens API, worker and web images. Terraform is not installed. A non-elevated Chocolatey install attempt failed because the package manager requires access to its protected system directory; no global installation or repository change resulted. No AWS credentials, region, domain, budget approval or hosted environment have been established.
+The [release audit](phase-reports/phase-13.md) uses local Docker and Terraform 1.17.3 with a mock AWS provider. Hosted target diagrams describe restricted staging. Public infrastructure and cloud access remain unverified. For actual routes see the [OpenAPI snapshot](openapi-v1.json) and [browser route map](../README.md#where-to-look).
 
 ## Locked architecture
 
@@ -33,10 +33,10 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 | Web | Node.js 24.21.0; npm and `package-lock.json`; strict TypeScript Next.js/React | Pinned in `.nvmrc`, frontend engine, lockfile, CI and images; npm install/typecheck/lint verified; see ADR-0005 |
 | Backend | FastAPI, Pydantic, SQLAlchemy Core, Alembic; generated OpenAPI types | Pinned in backend and frontend locks |
 | Data | PostgreSQL 16 with pgvector 0.8.0; Alembic migrations; optional Redis | Local integration tests exercise full text and vector(384) |
-| Document storage | Local private volume adapter for local mode; S3 adapter for hosted mode | Validate retention/deletion behavior and provider/SDK licensing |
+| Document storage | LocalObjects on a private volume | S3 infrastructure only. Keep hosted uploads off pending a shared adapter and purge drill. |
 | Identity | OIDC authorization-code + PKCE, server-side secure cookie session; Cognito planned hosted provider; controlled local/test identity only | Validate issuer/audience/state/nonce/CSRF and prove dev identity cannot start in hosted mode |
-| LLM | Replaceable backend-owned provider port; OpenAI adapter is planned, deterministic test adapter for tests | Verify model/API structured-output support, retention terms, consent, region, quotas and actual cost before enabling private text |
-| Embeddings | Reserved 384-dimensional MiniLM contract; no model loaded | Verify weights, license and revision before use; version changes require an index migration |
+| LLM | OpenAI chat and essay adapters, structured extraction endpoint and deterministic local modes | Live use requires separate privacy, credential, retention and cost verification. |
+| Embeddings | Local 384-dimensional MiniLM ONNX encoder with pinned revision and file hashes | Verify redistribution rights. Reindex on version change. |
 | Ranking | Reproducible TF-IDF baseline first; semantic and hybrid candidate; learned ranker only with sufficient independent labels | Freeze grouped split and validate on development data; no claim of learned ranking absent evidence |
 | Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Local builds verified. Hosted/provider choice, region, budget and approval are blockers before resource creation |
 

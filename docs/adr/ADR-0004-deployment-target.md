@@ -1,5 +1,7 @@
 # ADR-0004: Local-first deployment and AWS target
 
+**Phase 13 evidence update.** The [staging root](../../infra/terraform/staging/main.tf) and [manual workflow](../../.github/workflows/staging.yml) implement the restricted staging design. Terraform 1.17.3 was available locally for validation. Earlier tool availability notes below are historical. No hosted acceptance or public release follows from mock plans. See [deployment](../deployment.md).
+
 - **Status:** Accepted as target; hosted deployment conditional
 - **Date:** 2026-12-24
 - **Context:** The README requires reproducible local Compose and identifies an AWS hosted portfolio deployment target. No project runtime, cloud approval, budget, domain or live environment has been established.
