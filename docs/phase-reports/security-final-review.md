@@ -7,8 +7,8 @@ Local review on 2026-12-27. No production or cloud changes. The current working 
 | Check | Evidence |
 |---|---|
 | Backend suite | 131 unit, integration and architecture tests passed against isolated PostgreSQL 16/pgvector and Redis. Ruff and mypy passed, including the occupation script. |
-| Browser suite | Seven Chromium tests now cover synthetic guest browsing, licensed occupation attribution, responsive/keyboard layout, expired access, provider failure, local identity, résumé extraction and student flows. Traces and screenshots are disabled. Record the final run result before claiming all flows pass. |
-| Production Compose | Migration replay and core guest smoke passed. Earlier scan: backend 2 critical / 15 high; web 2 critical / 5 high. Rescan rebuilt final images. |
+| Browser suite | 7/7 Chromium tests passed in 21.8 seconds with providers disabled. Coverage includes synthetic guest browse, licensed occupation attribution, responsive/keyboard layout, expired access, provider error, local identity, résumé TXT extraction/claim confirmation, saved roles, baseline essay job and private chat. Traces/screenshots disabled. |
+| Production Compose | Fresh final images passed migration/replay, readiness, guest dashboard/recommendation, anonymous 401, CORS denial and features smoke. Docker Scout 1.28.0 rescanned final digests: backend `c5a23134d6a2` has 2 critical / 15 high across Perl, SQLite, OpenSSL, glibc and zlib; web `8554be59c945` has 2 critical / 5 high across Perl, glibc and zlib. Both report CVE-2026-151128 and CVE-2026-151129 against Debian's `perl` package, with no fixed version. Findings remain open pending applicability review against these exact images. |
 | Dependencies | npm audit and uv audit reported zero known vulnerabilities. This does not clear container OS packages or establish license rights. |
 | Terraform | Seven mock tests, no cloud account apply. No evidence of live protections, alarms, callbacks, backups or cost. |
 | Source scanning | Four Gitleaks generic-key matches reviewed as checksums/blank sample configuration, not credentials. No claim about Git history or ignored local files. |
