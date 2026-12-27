@@ -12,7 +12,7 @@
 
 ## Known blocking defects
 
-The résumé extraction UI couples local-processing acknowledgment with external-provider consent. Follow-up browser testing uploaded a fictional TXT file, then the API rejected dictionary extraction with 403. Preserve the API provider-consent rule and add a separate optional provider choice. An essay job did not return analysis in the browser check; local worker health reports essay analysis disabled. Diagnose the adapter and disclose feature availability before claiming essay feedback works.
+The earlier résumé extraction UI coupled local-processing acknowledgment with external-provider consent and returned 403. The working tree separates those choices: local dictionary mode sends false provider consent; the optional provider checkbox sends true only with `mode=llm`. The latest seven-test browser run is still pending. Keep provider credentials absent during tests. A prior essay job did not yield analysis; diagnose worker/configuration and disclose availability before claiming essay feedback works.
 
 ## Image and source review
 

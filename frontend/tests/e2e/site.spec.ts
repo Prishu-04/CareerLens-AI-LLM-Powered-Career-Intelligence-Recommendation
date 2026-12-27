@@ -105,6 +105,7 @@ test("signed-in student can save roles, rate relevance, write an entry sheet and
 
   await page.locator("#resume-file").setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("Built SQL skills") });
   await page.getByLabel(/private document will be processed/i).check();
+  await expect(page.getByLabel(/Allow sending this document to the configured external extraction provider/i)).not.toBeChecked();
   await page.getByRole("button", { name: "Upload securely" }).click();
   const extraction = page.waitForRequest(request => request.url().endsWith("/extract"));
   await page.getByRole("button", { name: "Extract claims" }).click();
