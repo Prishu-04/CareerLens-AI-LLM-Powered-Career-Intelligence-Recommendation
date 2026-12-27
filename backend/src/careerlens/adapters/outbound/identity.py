@@ -96,19 +96,22 @@ class OIDC:
                 .json()["id_token"]
             )
             keys = client.get(endpoints["jwks_uri"]).raise_for_status().json()
-        kid = jwt.get_unverified_header(token)["kid"]
+        header = jwt.get_unverified_header(token)
+        kid, algorithm = header["kid"], header["alg"]
+        # Pin each accepted algorithm to its key type. Symmetric algorithms stay rejected.
+        kty = {"RS256": "RSA", "ES256": "EC"}[algorithm]
         (key,) = [
             k
             for k in keys["keys"]
             if k.get("kid") == kid
-            and k["kty"] == "RSA"
+            and k["kty"] == kty
             and k.get("use", "sig") == "sig"
-            and k.get("alg", "RS256") == "RS256"
+            and k.get("alg", algorithm) == algorithm
         ]
         claims = jwt.decode(
             token,
             jwt.PyJWK.from_dict(key).key,
-            algorithms=["RS256"],
+            algorithms=[algorithm],
             audience=self.client_id,
             issuer=self.issuer,
             options={"strict_aud": True, "require": ["exp", "iat", "sub", "nonce", "iss", "aud"]},

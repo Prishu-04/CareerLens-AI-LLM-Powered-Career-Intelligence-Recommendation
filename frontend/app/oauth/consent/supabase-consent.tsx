@@ -1,6 +1,7 @@
 "use client";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseClient } from "@/lib/supabase";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type OAuthDetails = {
@@ -9,19 +10,6 @@ type OAuthDetails = {
   scope?: string;
   redirect_url?: string;
 };
-
-let supabaseClientPromise: Promise<SupabaseClient | null> | null = null;
-function getSupabaseClient(): Promise<SupabaseClient | null> {
-  if (!supabaseClientPromise) {
-    supabaseClientPromise = fetch("/api/supabase-config", { cache: "no-store" })
-      .then(async (response) => {
-        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
-        if (!config.configured || !config.url || !config.publishableKey) return null;
-        return createClient(config.url, config.publishableKey);
-      });
-  }
-  return supabaseClientPromise;
-}
 
 export default function SupabaseConsent({ authorizationId }: { authorizationId: string }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
@@ -119,6 +107,16 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId: 
     else window.location.assign(result.data.redirect_url);
   };
 
+  const switchAccount = async () => {
+    if (!client) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await client.auth.signOut({ scope: "local" });
+    setBusy(false);
+    if (error) setMessage(error.message);
+    else setDetails(null);
+  };
+
   const scopes = details?.scope?.split(/\s+/).filter(Boolean) ?? [];
   return <main id="main" className="page-wrap">
     <div className="page-heading"><div><p className="eyebrow">Secure authorization</p><h1>CareerLens sign-in</h1><p>Sign in with your Supabase account to continue. Review the access request before approving it.</p></div></div>
@@ -128,7 +126,7 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId: 
       <p>CareerLens requests access to your Supabase identity.</p>
       {details.redirect_uri && <p className="help-text">Return address: <code>{details.redirect_uri}</code></p>}
       {scopes.length > 0 && <><h3>Requested permissions</h3><ul>{scopes.map((scope) => <li key={scope}>{scope}</li>)}</ul></>}
-      <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button></div>
+      <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button><button className="button" disabled={busy} onClick={() => void switchAccount()}>Use a different account</button></div>
     </section> : client && authorizationId ? <section className="card" aria-labelledby="account-title">
       <h2 id="account-title">{mode === "sign-in" ? "Sign in" : "Create an account"}</h2>
       <p>Choose a provider connected to your Supabase project, or use email and password.</p>

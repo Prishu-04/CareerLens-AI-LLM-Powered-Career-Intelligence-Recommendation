@@ -1,0 +1,203 @@
+diff --git a/backend/src/careerlens/adapters/outbound/identity.py b/backend/src/careerlens/adapters/outbound/identity.py
+index 2a4545a..545a13d 100644
+--- a/backend/src/careerlens/adapters/outbound/identity.py
++++ b/backend/src/careerlens/adapters/outbound/identity.py
+@@ -96,19 +96,22 @@ class OIDC:
+                 .json()["id_token"]
+             )
+             keys = client.get(endpoints["jwks_uri"]).raise_for_status().json()
+-        kid = jwt.get_unverified_header(token)["kid"]
++        header = jwt.get_unverified_header(token)
++        kid, algorithm = header["kid"], header["alg"]
++        # Pin each accepted algorithm to its key type. Symmetric algorithms stay rejected.
++        kty = {"RS256": "RSA", "ES256": "EC"}[algorithm]
+         (key,) = [
+             k
+             for k in keys["keys"]
+             if k.get("kid") == kid
+-            and k["kty"] == "RSA"
++            and k["kty"] == kty
+             and k.get("use", "sig") == "sig"
+-            and k.get("alg", "RS256") == "RS256"
++            and k.get("alg", algorithm) == algorithm
+         ]
+         claims = jwt.decode(
+             token,
+             jwt.PyJWK.from_dict(key).key,
+-            algorithms=["RS256"],
++            algorithms=[algorithm],
+             audience=self.client_id,
+             issuer=self.issuer,
+             options={"strict_aud": True, "require": ["exp", "iat", "sub", "nonce", "iss", "aud"]},
+diff --git a/backend/tests/unit/test_identity.py b/backend/tests/unit/test_identity.py
+new file mode 100644
+index 0000000..813a829
+--- /dev/null
++++ b/backend/tests/unit/test_identity.py
+@@ -0,0 +1,44 @@
++import time
++
++import httpx
++import jwt
++import pytest
++from cryptography.hazmat.primitives.asymmetric import ec, rsa
++
++from careerlens.adapters.outbound.identity import OIDC
++from careerlens.config import Settings
++from careerlens.domain.core import LoginFlow
++
++ISSUER = "https://issuer.example"
++
++
++@pytest.mark.parametrize("algorithm", ["RS256", "ES256"])
++def test_oidc_accepts_asymmetric_id_tokens(algorithm: str) -> None:
++    if algorithm == "RS256":
++        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
++        jwk = jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key(), as_dict=True)
++    else:
++        key = ec.generate_private_key(ec.SECP256R1())
++        jwk = jwt.algorithms.ECAlgorithm.to_jwk(key.public_key(), as_dict=True)
++    now = int(time.time())
++    claims = dict(iss=ISSUER, aud="client", sub="student", iat=now, exp=now + 60, nonce="nonce")
++    token = jwt.encode(claims, key, algorithm=algorithm, headers={"kid": "k"})
++
++    def respond(request: httpx.Request) -> httpx.Response:
++        if request.url.path == "/keys":
++            return httpx.Response(200, json={"keys": [dict(jwk, kid="k")]})
++        if request.url.path == "/token":
++            return httpx.Response(200, json={"id_token": token})
++        return httpx.Response(
++            200,
++            json=dict(
++                issuer=ISSUER,
++                authorization_endpoint=ISSUER + "/authorize",
++                token_endpoint=ISSUER + "/token",
++                jwks_uri=ISSUER + "/keys",
++            ),
++        )
++
++    settings = Settings(oidc_issuer=ISSUER, oidc_client_id="client")
++    identity = OIDC(settings, httpx.MockTransport(respond))
++    assert identity.exchange("code", LoginFlow("state", "nonce", "verifier")) == "student"
+diff --git a/docs/supabase-auth.md b/docs/supabase-auth.md
+index 2193559..4e43ec0 100644
+--- a/docs/supabase-auth.md
++++ b/docs/supabase-auth.md
+@@ -5,8 +5,8 @@ CareerLens can use Supabase Auth as its OIDC identity provider. The API validate
+ ## Supabase project setup
+ 
+ 1. Create a Supabase project and open **Authentication → OAuth Server**. Enable the OAuth 2.1 server.
+-2. Set its authorization path to `/oauth/consent`. Under **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000`. Add `http://localhost:3000/oauth/consent` to allowed redirect URLs for email confirmation.
+-3. Ensure the project signs OIDC ID tokens with **RS256**. CareerLens verifies RS256 tokens against the project's JWKS endpoint.
++2. Set its authorization path to `/oauth/consent`. Under **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000`. Add `http://localhost:3000/oauth/consent**` to allowed redirect URLs. The trailing `**` is needed because Google, Microsoft, GitHub and email confirmation return to the consent page with an `?authorization_id=` query string.
++3. Ensure the project signs OIDC ID tokens with an asymmetric key, **ES256** or **RS256**. CareerLens verifies them against the project's JWKS endpoint.
+ 4. Under **Authentication → OAuth Apps**, register a confidential client named `CareerLens Local`, using `client_secret_basic`, with the exact redirect URI `http://localhost:3000/api/v1/auth/callback`. Save the client ID and client secret.
+ 5. In the project settings, copy the Project URL and publishable key (the legacy `anon` key is also public and usable here).
+ 6. Under **Authentication → Sign In / Providers**, enable Google, Azure (Microsoft), and GitHub and enter each provider's OAuth credentials. Supabase displays the callback URL to register with each provider. The buttons on CareerLens become usable only for providers enabled here.
+@@ -35,4 +35,6 @@ docker compose up --build -d --wait
+ 
+ Then open `http://localhost:3000/sign-in`. The first sign-in can create a Supabase account; if email confirmation is enabled, follow the confirmation link and return to the authorization page. Approve CareerLens on the consent screen. The API then creates its own HTTP-only session cookie.
+ 
++To sign out, open **Settings** and choose **Sign out**. This ends the CareerLens session and the Supabase session in that browser.
++
+ This setup is for loopback development. Use a separate OAuth client, HTTPS callback, and reviewed deployment secrets for any hosted environment.
+diff --git a/frontend/app/oauth/consent/supabase-consent.tsx b/frontend/app/oauth/consent/supabase-consent.tsx
+index 7d420b8..8f2f891 100644
+--- a/frontend/app/oauth/consent/supabase-consent.tsx
++++ b/frontend/app/oauth/consent/supabase-consent.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
++import type { SupabaseClient } from "@supabase/supabase-js";
++import { getSupabaseClient } from "@/lib/supabase";
+ import { FormEvent, useCallback, useEffect, useState } from "react";
+ 
+ type OAuthDetails = {
+@@ -10,19 +11,6 @@ type OAuthDetails = {
+   redirect_url?: string;
+ };
+ 
+-let supabaseClientPromise: Promise<SupabaseClient | null> | null = null;
+-function getSupabaseClient(): Promise<SupabaseClient | null> {
+-  if (!supabaseClientPromise) {
+-    supabaseClientPromise = fetch("/api/supabase-config", { cache: "no-store" })
+-      .then(async (response) => {
+-        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
+-        if (!config.configured || !config.url || !config.publishableKey) return null;
+-        return createClient(config.url, config.publishableKey);
+-      });
+-  }
+-  return supabaseClientPromise;
+-}
+-
+ export default function SupabaseConsent({ authorizationId }: { authorizationId: string }) {
+   const [client, setClient] = useState<SupabaseClient | null>(null);
+   const [details, setDetails] = useState<OAuthDetails | null>(null);
+@@ -119,6 +107,16 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId:
+     else window.location.assign(result.data.redirect_url);
+   };
+ 
++  const switchAccount = async () => {
++    if (!client) return;
++    setBusy(true);
++    setMessage("");
++    const { error } = await client.auth.signOut({ scope: "local" });
++    setBusy(false);
++    if (error) setMessage(error.message);
++    else setDetails(null);
++  };
++
+   const scopes = details?.scope?.split(/\s+/).filter(Boolean) ?? [];
+   return <main id="main" className="page-wrap">
+     <div className="page-heading"><div><p className="eyebrow">Secure authorization</p><h1>CareerLens sign-in</h1><p>Sign in with your Supabase account to continue. Review the access request before approving it.</p></div></div>
+@@ -128,7 +126,7 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId:
+       <p>CareerLens requests access to your Supabase identity.</p>
+       {details.redirect_uri && <p className="help-text">Return address: <code>{details.redirect_uri}</code></p>}
+       {scopes.length > 0 && <><h3>Requested permissions</h3><ul>{scopes.map((scope) => <li key={scope}>{scope}</li>)}</ul></>}
+-      <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button></div>
++      <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button><button className="button" disabled={busy} onClick={() => void switchAccount()}>Use a different account</button></div>
+     </section> : client && authorizationId ? <section className="card" aria-labelledby="account-title">
+       <h2 id="account-title">{mode === "sign-in" ? "Sign in" : "Create an account"}</h2>
+       <p>Choose a provider connected to your Supabase project, or use email and password.</p>
+diff --git a/frontend/app/workspace.tsx b/frontend/app/workspace.tsx
+index 3b3f21d..19bef72 100644
+--- a/frontend/app/workspace.tsx
++++ b/frontend/app/workspace.tsx
+@@ -4,6 +4,7 @@ import Link from "next/link";
+ import { usePathname, useRouter, useSearchParams } from "next/navigation";
+ import { FormEvent, useCallback, useEffect, useState } from "react";
+ import { api, ApiFailure, newKey, pollJob, type Schema } from "@/lib/api/client";
++import { getSupabaseClient } from "@/lib/supabase";
+ 
+ type Profile = Schema["ProfileView"]; type Role = Schema["RoleCard"]; type Ranking = Schema["Ranking"];
+ type Company = Schema["Company"]; type Insight = Schema["Insight"]; type Dashboard = Schema["Dashboard"];
+@@ -185,7 +186,7 @@ function CopilotView({ sessions, me, csrf, runAction }: { sessions: string[]; me
+ 
+ function SavedView({ dashboard, csrf, busy, runAction }: { dashboard: Dashboard; csrf: string; busy: boolean; runAction: (work: () => Promise<unknown>, success: string) => Promise<unknown> }) { const [rating, setRating] = useState<Record<string,string>>({}); const [agree, setAgree] = useState<Record<string,boolean>>({}); return <>{dashboard.saved.length ? <div className="grid">{dashboard.saved.map((item) => <article className="card role-card" key={item.role_id}><span className="badge badge-synthetic">Saved by you</span><h2><Link href={`/roles/${encodeURIComponent(item.role_id)}`}>{item.title}</Link></h2><p>{item.gap.matched.length} matched · {item.gap.not_evidenced.length} not yet evidenced</p>{item.recommendation && <Link href={item.recommendation.href}>Open ranking explanation</Link>}<div className="button-row"><Link className="button button-small" href={`/skill-gap?role_id=${encodeURIComponent(item.role_id)}`}>Compare skills</Link><button className="button button-small button-danger" disabled={busy} onClick={() => void runAction(() => api(`/saved-roles/${encodeURIComponent(item.role_id)}`, { method: "DELETE", body: {}, csrf }), "Role removed from saved list.")}>Unsave</button></div><form className="section" onSubmit={(e) => { e.preventDefault(); void runAction(() => api("/feedback", { method: "POST", body: { role_id: item.role_id, rating: Number(rating[item.role_id] ?? 5), consent: agree[item.role_id] ?? false, recommendation_id: item.recommendation?.id ?? null }, csrf, idempotency: newKey() }), "Feedback recorded."); }}><div className="field"><label htmlFor={`rating-${item.role_id}`}>Optional relevance rating</label><select id={`rating-${item.role_id}`} value={rating[item.role_id] ?? "5"} onChange={(e) => setRating({ ...rating, [item.role_id]: e.target.value })}>{[5,4,3,2,1].map((n) => <option key={n} value={n}>{n} of 5</option>)}</select></div><label className="check-row section"><input type="checkbox" checked={agree[item.role_id] ?? false} onChange={(e) => setAgree({ ...agree, [item.role_id]: e.target.checked })}/>I consent to store this voluntary rating. No automatic model training.</label><button className="button button-small section" disabled={!agree[item.role_id]}>Submit feedback</button></form></article>)}</div> : <Empty title="No saved roles" detail="Save roles you want to revisit. Your list is private to your account." action={<Link className="button button-primary" href="/roles">Explore roles</Link>}/>}</>; }
+ 
+-function SettingsView({ features, csrf, runAction }: { features: Schema["Features"]; csrf: string; runAction: (work: () => Promise<unknown>, success: string, reload?: boolean) => Promise<unknown> }) { const [receipt, setReceipt] = useState<Schema["Receipt"] | null>(null); const [confirm, setConfirm] = useState(false); return <><div className="grid grid-two"><section className="card"><p className="eyebrow">Environment capabilities</p><h2>Backend-reported status</h2><div className="list section">{Object.entries(features).map(([name,value]) => <div className="list-item" key={name}><strong>{name.replaceAll("_", " ")}</strong><span className={`badge ${value === "disabled" || value === "unavailable" ? "badge-error" : "badge-muted"}`}>{value}</span></div>)}</div><p className="help-text">The server decides whether an operation is available. UI visibility is not an authorization check.</p></section><section className="card"><p className="eyebrow">Retention and privacy</p><h2>Control private data</h2><p>Uploads default to seven-day retention. Essay and chat records default to 30 days. Account deletion revokes access immediately and removes database records; failed private-file removal is queued for retry.</p><p>Historical backups expire under the operator’s backup retention schedule.</p><Link href="/privacy">Read full privacy details</Link></section></div><section className="card section"><p className="eyebrow">Account deletion</p><h2>Delete your CareerLens account</h2><p>This removes your private profile, saved roles, feedback, drafts, chats, sessions and derived rows. This action cannot be undone.</p><label className="check-row"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)}/>I understand and want to permanently delete this account.</label><button className="button button-danger section" disabled={!confirm} onClick={async () => { const result = await runAction(() => api<Schema["Receipt"]>("/me?confirm=delete-account", { method: "DELETE", csrf }), "Account deletion requested.", false); if (result && typeof result === "object" && "job_id" in result) setReceipt(result as Schema["Receipt"]); }}>Delete account</button>{receipt && <div className="notice notice-warning section"><span className="notice-dot"/><p>Deletion status: {receipt.status}. {receipt.status === "queued" ? "Save this one-time receipt token before leaving, then poll the receipt endpoint." : "Private records are deleted."}{receipt.token && <code> {receipt.token}</code>}</p></div>}</section><div className="section"><Link href="/profile">Manage profile data</Link></div></>; }
++function SettingsView({ features, csrf, runAction }: { features: Schema["Features"]; csrf: string; runAction: (work: () => Promise<unknown>, success: string, reload?: boolean) => Promise<unknown> }) { const [receipt, setReceipt] = useState<Schema["Receipt"] | null>(null); const [confirm, setConfirm] = useState(false); const signOut = () => runAction(async () => { await api<void>("/auth/logout", { method: "POST", csrf }); await getSupabaseClient().then((client) => client?.auth.signOut({ scope: "local" })).catch(() => undefined); window.location.assign("/sign-in"); }, "Signed out.", false); return <>{csrf && <div className="button-row section"><button className="button" type="button" onClick={() => void signOut()}>Sign out</button></div>}<div className="grid grid-two"><section className="card"><p className="eyebrow">Environment capabilities</p><h2>Backend-reported status</h2><div className="list section">{Object.entries(features).map(([name,value]) => <div className="list-item" key={name}><strong>{name.replaceAll("_", " ")}</strong><span className={`badge ${value === "disabled" || value === "unavailable" ? "badge-error" : "badge-muted"}`}>{value}</span></div>)}</div><p className="help-text">The server decides whether an operation is available. UI visibility is not an authorization check.</p></section><section className="card"><p className="eyebrow">Retention and privacy</p><h2>Control private data</h2><p>Uploads default to seven-day retention. Essay and chat records default to 30 days. Account deletion revokes access immediately and removes database records; failed private-file removal is queued for retry.</p><p>Historical backups expire under the operator’s backup retention schedule.</p><Link href="/privacy">Read full privacy details</Link></section></div><section className="card section"><p className="eyebrow">Account deletion</p><h2>Delete your CareerLens account</h2><p>This removes your private profile, saved roles, feedback, drafts, chats, sessions and derived rows. This action cannot be undone.</p><label className="check-row"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)}/>I understand and want to permanently delete this account.</label><button className="button button-danger section" disabled={!confirm} onClick={async () => { const result = await runAction(() => api<Schema["Receipt"]>("/me?confirm=delete-account", { method: "DELETE", csrf }), "Account deletion requested.", false); if (result && typeof result === "object" && "job_id" in result) setReceipt(result as Schema["Receipt"]); }}>Delete account</button>{receipt && <div className="notice notice-warning section"><span className="notice-dot"/><p>Deletion status: {receipt.status}. {receipt.status === "queued" ? "Save this one-time receipt token before leaving, then poll the receipt endpoint." : "Private records are deleted."}{receipt.token && <code> {receipt.token}</code>}</p></div>}</section><div className="section"><Link href="/profile">Manage profile data</Link></div></>; }
+ 
+ function AdminCorpus({ data, csrf, runAction }: { data: Record<string, unknown>; csrf: string; runAction: (work: () => Promise<unknown>, success: string, reload?: boolean) => Promise<unknown> }) { const corpus = record(data.corpus); const items = list<Record<string, unknown>>(corpus.items); const events = list<Record<string, unknown>>(data.events); const models = record(data.models); const [source, setSource] = useState(""); return <><Notice tone="warning"><strong>Admin operations are checked by FastAPI.</strong> Import and reindex only the approved synthetic-v1 corpus. No private student documents are shown here.</Notice><div className="grid section"><section className="card"><p className="eyebrow">Corpus status</p><h2>{String(corpus.sources ?? 0)} source records</h2><div className="list">{Object.entries(models).map(([k,v]) => <div className="list-item" key={k}><strong>{k}</strong><span className="badge badge-muted">{String(v)}</span></div>)}</div></section><section className="card"><p className="eyebrow">Scoped operations</p><h2>Approved synthetic corpus</h2><div className="admin-actions section"><button className="button button-small" onClick={() => void runAction(() => api<Job>("/admin/corpus/import", { method: "POST", body: { version: "synthetic-v1" }, csrf, idempotency: newKey() }), "Synthetic import job queued.", false)}>Import synthetic-v1</button><button className="button button-small" onClick={() => void runAction(() => api<Job>("/admin/corpus/reindex", { method: "POST", body: { version: "synthetic-v1" }, csrf, idempotency: newKey() }), "Synthetic reindex job queued.", false)}>Reindex synthetic-v1</button></div><div className="field section"><label htmlFor="withdraw-source">Withdraw source ID</label><input id="withdraw-source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Approved synthetic source ID"/><button className="button button-danger button-small" disabled={!source} onClick={() => void runAction(() => api(`/admin/corpus/${encodeURIComponent(source)}/withdraw`, { method: "POST", body: {}, csrf }), "Source withdrawal requested.")}>Withdraw source</button></div></section></div><section className="section"><h2>Public source metadata</h2><div className="table-wrap"><table className="data-table"><thead><tr><th>Source</th><th>Status</th><th>Version</th><th>Synthetic</th><th>Effective date</th></tr></thead><tbody>{items.map((r) => <tr key={String(r.id)}><td>{String(r.id)}</td><td>{String(r.status)}</td><td>{String(r.version)}</td><td>{String(r.synthetic)}</td><td>{String(r.effective_date ?? "—")}</td></tr>)}</tbody></table></div></section><section className="section"><h2>Recent corpus events</h2><pre className="card" style={{ overflowX: "auto", whiteSpace: "pre-wrap" }}>{events.length ? JSON.stringify(events, null, 2) : "No recent events."}</pre></section></>; }
+ 
+diff --git a/frontend/lib/supabase.ts b/frontend/lib/supabase.ts
+new file mode 100644
+index 0000000..98756f7
+--- /dev/null
++++ b/frontend/lib/supabase.ts
+@@ -0,0 +1,14 @@
++import { createClient, type SupabaseClient } from "@supabase/supabase-js";
++
++let supabaseClientPromise: Promise<SupabaseClient | null> | null = null;
++export function getSupabaseClient(): Promise<SupabaseClient | null> {
++  if (!supabaseClientPromise) {
++    supabaseClientPromise = fetch("/api/supabase-config", { cache: "no-store" })
++      .then(async (response) => {
++        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
++        if (!config.configured || !config.url || !config.publishableKey) return null;
++        return createClient(config.url, config.publishableKey);
++      });
++  }
++  return supabaseClientPromise;
++}
