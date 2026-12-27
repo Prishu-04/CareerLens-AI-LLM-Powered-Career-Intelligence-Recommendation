@@ -3,6 +3,10 @@
 ingest:
 	docker compose run --rm api uv run --frozen python -m careerlens.ingest
 
+.PHONY: occupations
+occupations:
+	cd backend && python -m uv run --locked python scripts/occupations.py
+
 train:
 	cd backend && python -m uv run --locked python -m careerlens.train --fetch
 	docker compose run --rm api uv run --frozen python -m careerlens.index_roles

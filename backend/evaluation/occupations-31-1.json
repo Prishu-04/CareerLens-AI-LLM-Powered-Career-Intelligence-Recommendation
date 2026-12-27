@@ -1,0 +1,105 @@
+{
+  "domains": {
+    "abilities": 47320,
+    "essential_skills": 9100,
+    "knowledge": 21747,
+    "transferable_skills": 22750
+  },
+  "elements": 120,
+  "encoder_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "license": "CC BY 4.0",
+  "links": 17776,
+  "model": {
+    "intercept_omitted_for_ranking": -5.027789695393788,
+    "positive_pairs": 5229,
+    "training_pairs": 159600,
+    "weights": {
+      "ratings": 3.333445057921997,
+      "semantic": 12.598151985878102,
+      "tfidf": 3.560831863540092
+    }
+  },
+  "occupations": 910,
+  "ratings": 100917,
+  "ratings_sha256": "acba4524bd206b8a0b28e6b58dd9d11cec0f21b3f3ca8727a93e919211f6e6d5",
+  "results": {
+    "hybrid": {
+      "test": {
+        "coverage10": 0.5637362637362637,
+        "ndcg10": 0.6356026623611591,
+        "precision5": 0.6358333333333334,
+        "queries": 240,
+        "recall10": 0.5240476190476191
+      },
+      "validation": {
+        "coverage10": 0.6098901098901099,
+        "ndcg10": 0.628901373997252,
+        "precision5": 0.6377777777777778,
+        "queries": 270,
+        "recall10": 0.5050102880658437
+      }
+    },
+    "ratings": {
+      "test": {
+        "coverage10": 0.5417582417582417,
+        "ndcg10": 0.40966288262513256,
+        "precision5": 0.38,
+        "queries": 240,
+        "recall10": 0.3114748677248677
+      },
+      "validation": {
+        "coverage10": 0.6,
+        "ndcg10": 0.4128558263545924,
+        "precision5": 0.4170370370370371,
+        "queries": 270,
+        "recall10": 0.3125308641975309
+      }
+    },
+    "semantic": {
+      "test": {
+        "coverage10": 0.6263736263736264,
+        "ndcg10": 0.572117500274749,
+        "precision5": 0.5725,
+        "queries": 240,
+        "recall10": 0.4579993386243386
+      },
+      "validation": {
+        "coverage10": 0.654945054945055,
+        "ndcg10": 0.5863380585535882,
+        "precision5": 0.5933333333333333,
+        "queries": 270,
+        "recall10": 0.46353909465020576
+      }
+    },
+    "tfidf": {
+      "test": {
+        "coverage10": 0.6142857142857143,
+        "ndcg10": 0.3898009020070749,
+        "precision5": 0.36666666666666664,
+        "queries": 240,
+        "recall10": 0.29997519841269843
+      },
+      "validation": {
+        "coverage10": 0.689010989010989,
+        "ndcg10": 0.40568762568406175,
+        "precision5": 0.3962962962962963,
+        "queries": 270,
+        "recall10": 0.3170164609053498
+      }
+    }
+  },
+  "sha256": {
+    "abilities": "7e9cd79791ce6014e1d26d0a449ae5b1e7aa7ef52d39b3934c3bb8d438104b88",
+    "essential_skills": "68c4d31d8c55077238395dca40cc4e6d32e6a608b5474bb8264b1f98ae415bd7",
+    "knowledge": "88092e17d16096cdebe292fee4389deb460edda24ae8b4637212c69c71562f55",
+    "occupation_data": "a09eae1d6609686e44e05b7290993a1c8b523d8ca224bc0eedc194c855c3ee02",
+    "related_occupations": "fc2a719a21dbd3805ddfb6d510c013c9e0c366b46273701b88c683a50ef3fe6b",
+    "transferable_skills": "f17d0419e818a3bf2f55076510c76c4aef01cc8f5aee2670d2f44f6f44ac60f7"
+  },
+  "source": "https://www.onetcenter.org/dl_files/database/db_31_1_csv/",
+  "splits": {
+    "test": 240,
+    "train": 400,
+    "validation": 270
+  }
+}
