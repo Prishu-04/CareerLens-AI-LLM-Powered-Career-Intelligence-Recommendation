@@ -2,13 +2,13 @@
 
 ## Status
 
-Local review on 2026-12-27. No production or cloud changes. Core synthetic workflows and suite passed at the reviewed revisions, but important defects remain: résumé claim extraction returns 403, essay analysis did not complete in the browser check, and the last production image scan reported critical findings. Do not call this release-ready or security-clear.
+Local review on 2026-12-27. No production or cloud changes. The current working tree separates résumé local-processing acknowledgment from explicit provider consent. The full backend suite now passes 131 tests. Public release remains blocked because rebuilt-image scans report critical findings and hosted checks were never performed.
 
 | Check | Evidence |
 |---|---|
-| Backend suite | 128 integration, unit and architecture tests passed before O*NET pipeline changes. Three occupation pipeline unit tests pass. Rerun the complete suite before merging. |
-| Browser suite | 6/6 passed on the historical harness. The trace and failure screenshot options were disabled only in the isolated copy. A later focused browser check verified company compare and occupation browsing but exposed résumé 403 and incomplete essay analysis. |
-| Production Compose | Migration replay and core guest smoke passed. Existing raw image scans: backend 2 critical / 15 high; web 2 critical / 5 high. O*NET web rebuild not rescanned yet. |
+| Backend suite | 131 unit, integration and architecture tests passed against isolated PostgreSQL 16/pgvector and Redis. Ruff and mypy passed, including the occupation script. |
+| Browser suite | Seven Chromium tests now cover synthetic guest browsing, licensed occupation attribution, responsive/keyboard layout, expired access, provider failure, local identity, résumé extraction and student flows. Traces and screenshots are disabled. Record the final run result before claiming all flows pass. |
+| Production Compose | Migration replay and core guest smoke passed. Earlier scan: backend 2 critical / 15 high; web 2 critical / 5 high. Rescan rebuilt final images. |
 | Dependencies | npm audit and uv audit reported zero known vulnerabilities. This does not clear container OS packages or establish license rights. |
 | Terraform | Seven mock tests, no cloud account apply. No evidence of live protections, alarms, callbacks, backups or cost. |
 | Source scanning | Four Gitleaks generic-key matches reviewed as checksums/blank sample configuration, not credentials. No claim about Git history or ignored local files. |
@@ -42,7 +42,7 @@ The prior `occupations.py` implementation counted only records with `Recommend S
 3. **Image vulnerabilities:** Final earlier scans remain 2C/15H backend and 2C/5H web. Rebuild after current changes, scan exact images, attach evidence-based VEX per exact image, and block publication on applicable critical findings.
 4. **MLflow:** Optional profile exposes unauthenticated tracking server and writable artifact storage bound to loopback. Loopback reduces remote reachability but local processes can upload artifacts and metadata. Remove profile or add authentication, path restrictions, retention and volume protection before multi-user use.
 5. **CI/release hardening:** GitHub actions use mutable major tags. Pin actions to reviewed full SHAs and add frontend browser/integration coverage to CI. No deployment run is proven.
-6. **History and browser evidence:** Gitleaks current snapshot is not a historical secret scan. The ordinary Playwright suite writes screenshots and retain-on-failure traces. Disable in CI unless reviewed, or publish them only after synthetic data review.
+6. **History and browser evidence:** Gitleaks current snapshot is not a historical secret scan. Playwright screenshot and trace capture are disabled by default in the current config.
 
 ## Next safe verification
 
