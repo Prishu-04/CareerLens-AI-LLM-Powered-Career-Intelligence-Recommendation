@@ -35,8 +35,16 @@ def smoke(base):
     if json.loads(check("/api/v1/demo/dashboard")).get("synthetic") is not True:
         raise RuntimeError("Missing synthetic disclosure")
     result = json.loads(check("/api/v1/demo/recommendations", body=b'{"synthetic":true,"limit":3}'))
-    if not result.get("items"):
+    if (
+        not result.get("results")
+        or result.get("synthetic_guest") is not True
+        or result.get("fallback")
+    ):
         raise RuntimeError(f"Missing recommendations, fields {list(result)}")
+    features = json.loads(check("/api/v1/features"))
+    for feature in ("private_essays", "uploads", "synthetic_import", "chat"):
+        if features.get(feature) != "disabled":
+            raise RuntimeError(f"Unexpected exposure of {feature}")
 
 
 def local():
@@ -54,11 +62,8 @@ def local():
         if "--no-build" not in sys.argv:
             compose("build", "api", "web")
         compose("up", "-d", "--wait", "postgres", "redis")
-        compose("run", "--rm", "api", "alembic", "upgrade", "head")
-        for module in ("seed", "index_roles", "ingest"):
-            compose(
-                "run", "--rm", "-e", "APP_ENV=test", "api", "python", "-m", "careerlens." + module
-            )
+        for _ in range(2):  # Verify initial setup and safe replay.
+            compose("run", "--rm", "api", "python", "-m", "careerlens.staging")
         compose("up", "--no-build", "-d", "--wait", "--wait-timeout", "150")
         smoke("http://127.0.0.1:13111")
     finally:

@@ -2,6 +2,8 @@
 
 Reviewed 2026-12-27 against the project phase plan and Phase 10 evidence. The source README and phase-by-phase prompt are read-only for this work.
 
+**Phase 11 update.** The [execution report](phase-reports/phase-11.md) supersedes the initial inventory below. Local production builds, Compose smoke and Terraform validation passed. The final scans still require security review. Hosted staging remains blocked. See the [operations runbook](deployment.md).
+
 ## Phase 11 — containers, IaC and staging readiness
 
 **Proceed with local-only Phase 11 work. Hosted staging is blocked.**

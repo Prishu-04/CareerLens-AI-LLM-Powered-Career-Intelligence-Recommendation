@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["development", "test", "production"] = "development"
+    staging_database_host: str = ""
     log_level: str = "INFO"
     database_url: str = "postgresql://careerlens:local-dev-only@127.0.0.1:5432/careerlens"
     redis_url: str = "redis://127.0.0.1:6379/0"
@@ -43,13 +44,30 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def reject_unsafe_production_settings(self) -> Settings:
+        if self.staging_database_host:
+            target = urlsplit(self.database_url)
+            if (
+                self.app_env != "production"
+                or target.hostname != self.staging_database_host
+                or target.path != "/careerlens_staging"
+                or not target.username
+                or not target.password
+                or parse_qs(target.query, keep_blank_values=True)
+                != {"sslmode": ["verify-full"], "sslrootcert": ["/app/rds.pem"]}
+                or not self.redis_url.startswith("rediss://")
+                or self.chat_provider != "disabled"
+                or self.essay_provider_approved
+                or self.extraction_url
+            ):
+                raise ValueError("Unsafe staging database, runtime or provider configuration")
         if self.app_env == "production":
             if self.local_dev_identity_enabled:
                 raise ValueError("Local development identity is forbidden in production")
             db = urlsplit(self.database_url)
             if (
                 db.scheme != "postgresql"
-                or db.hostname in (None, "localhost", "::1", "0.0.0.0")
+                or not db.hostname
+                or db.hostname in ("localhost", "::1", "0.0.0.0")
                 or db.hostname.startswith("127.")
                 or "local-dev-only" in self.database_url
                 or db.path in ("", "/")

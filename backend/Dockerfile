@@ -39,6 +39,10 @@ HEALTHCHECK --interval=15s --timeout=5s CMD ["python", "-c", "import urllib.requ
 CMD ["uvicorn", "careerlens.composition:build_app", "--factory", "--no-access-log", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM runtime AS production
+USER root
+RUN rm -rf /usr/local/lib/python3.14/site-packages/pip* /usr/local/bin/pip* /usr/local/lib/python3.14/ensurepip
+ADD --checksum=sha256:90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b --chmod=0444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/rds.pem
+USER 10001:10001
 ENV APP_ENV=production CHAT_PROVIDER=disabled
 COPY artifacts/minilm/model.onnx artifacts/minilm/tokenizer.json ./artifacts/minilm/
 RUN python -c "from careerlens.adapters.outbound.minilm import ROOT, verify; verify(ROOT)"

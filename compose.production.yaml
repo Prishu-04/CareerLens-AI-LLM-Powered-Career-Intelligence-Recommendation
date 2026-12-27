@@ -1,7 +1,7 @@
 name: careerlens-p11
 x-runtime: &runtime
   read_only: true
-  tmpfs: [/tmp:rw,noexec,nosuid,size=64m]
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
 x-backend: &backend
@@ -9,7 +9,7 @@ x-backend: &backend
   image: careerlens-p11-backend
   environment: &settings
     APP_ENV: production
-    DATABASE_URL: postgresql://fixture:${P11_DB:?set random hex}@postgres:5432/synthetic_test
+    DATABASE_URL: postgresql://fixture:${P11_DB:?set random hex}@postgres:5432/careerlens_staging
     REDIS_URL: redis://redis:6379/0
     SESSION_SECRET: ${P11_SESSION:?set random hex}
     COOKIE_SECURE: 'true'
@@ -28,10 +28,10 @@ services:
     tmpfs: [/var/lib/postgresql/data]
     environment:
       POSTGRES_USER: fixture
-      POSTGRES_DB: synthetic_test
+      POSTGRES_DB: careerlens_staging
       POSTGRES_PASSWORD: ${P11_DB:?set random hex}
     healthcheck:
-      test: [CMD, pg_isready, -h, '127.0.0.1', -U, fixture, -d, synthetic_test]
+      test: [CMD, pg_isready, -h, '127.0.0.1', -U, fixture, -d, careerlens_staging]
       interval: 3s
   redis:
     image: redis:7.4.2-alpine3.21@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952

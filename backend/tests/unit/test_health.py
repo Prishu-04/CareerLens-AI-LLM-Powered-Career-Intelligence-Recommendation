@@ -84,6 +84,30 @@ def test_production_rejects_development_identity_and_weak_defaults() -> None:
         Settings(_env_file=None, app_env="production", session_secret="s" * 40, cookie_secure=True)
 
 
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"database_url": "postgresql://localhost/db"},
+        {"database_url": "https://example.org/db"},
+        {"app_origin": "http://example.org"},
+        {"log_level": "DEBUG"},
+        {"oidc_issuer": "https://user@issuer.example", "oidc_client_id": "test"},
+        {"chat_provider": "openai", "daily_llm_budget": 0},
+    ],
+)
+def test_unsafe_hosted_settings_are_redacted(override):
+    config = dict(
+        app_env="production",
+        database_url="postgresql://db.internal/db",
+        session_secret="s" * 40,
+        cookie_secure=True,
+        app_origin="https://example.org",
+    )
+    with pytest.raises(ValueError) as error:
+        Settings(_env_file=None, **(config | override))
+    assert config["session_secret"] not in str(error.value)
+
+
 async def test_unknown_route_uses_uniform_error_envelope() -> None:
     app = build_app(Settings(_env_file=None, app_env="test"), FakeReadiness({}))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

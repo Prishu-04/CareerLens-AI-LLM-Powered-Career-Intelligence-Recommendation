@@ -1,6 +1,6 @@
 # CareerLens AI architecture lock (Phase 0)
 
-**Status:** Product phases 0–10 are implemented with the remaining evaluation limitations recorded in [Phase 10 evidence](phase-reports/phase-10.md). Phase 11 local container/IaC readiness is next; hosted staging is gated. The module map below describes target product behavior.
+**Status:** See [Phase 10 evidence](phase-reports/phase-10.md) for evaluation limits and [Phase 11 evidence](phase-reports/phase-11.md) for local production builds, Terraform validation and open staging gates. The module map below describes target product behavior.
 
 ## Repository audit and constraints
 

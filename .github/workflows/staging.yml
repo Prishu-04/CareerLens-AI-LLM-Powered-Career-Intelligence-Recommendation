@@ -1,0 +1,109 @@
+name: Staging only
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        required: true
+        options: [verify, publish, rollout]
+      revision:
+        description: Full approved main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: careerlens-staging
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.revision == github.sha
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: |
+          terraform -chdir=infra/terraform fmt -check -recursive
+          terraform -chdir=infra/terraform/staging init -backend=false -lockfile=readonly
+          terraform -chdir=infra/terraform/staging validate
+          terraform -chdir=infra/terraform/staging test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.7'
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: '0.14.0'
+      - working-directory: backend
+        run: |
+          uv run --locked ruff check src tests
+          uv run --locked mypy src/careerlens
+          uv audit --locked
+          uv run --locked python -c 'from careerlens.adapters.outbound.minilm import verify, ROOT; verify(ROOT, fetch=True)'
+          uv run --locked pytest tests/unit tests/architecture
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm audit
+          npm run lint
+          npm run typecheck
+      - run: python scripts/phase11_smoke.py
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: careerlens-p11-backend:latest
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        if: always()
+        with:
+          image-ref: careerlens-p11-web:latest
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - if: inputs.operation == 'publish'
+        run: docker save careerlens-p11-web:latest careerlens-p11-backend:latest -o /tmp/images.tar
+      - uses: actions/upload-artifact@v4
+        if: inputs.operation == 'publish'
+        with:
+          name: tested-images
+          path: /tmp/images.tar
+          retention-days: 1
+  release:
+    needs: verify
+    if: inputs.operation != 'verify' && vars.STAGING_ENABLED == 'true'
+    environment: staging
+    runs-on: [self-hosted, linux, x64, staging]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require environment approval bound to revision and operation
+        env:
+          APPROVAL: ${{ vars.STAGING_APPROVAL }}
+          OPERATION: ${{ inputs.operation }}
+        run: test "$APPROVAL" = "$GITHUB_SHA-$OPERATION-$GITHUB_RUN_ID"
+      - uses: actions/download-artifact@v4
+        if: inputs.operation == 'publish'
+        with:
+          name: tested-images
+          path: ${{ runner.temp }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ inputs.operation == 'publish' && vars.PUBLISH_ROLE || vars.ROLLOUT_ROLE }}
+          aws-region: ${{ vars.STAGING_REGION }}
+          mask-aws-account-id: true
+          role-session-name: staging-${{ github.run_id }}
+      - env:
+          RELEASE: ${{ vars.STAGING_RELEASE }}
+          ORIGIN: ${{ vars.STAGING_ORIGIN }}
+          SNAPSHOT: ${{ vars.STAGING_SNAPSHOT }}
+        run: bash scripts/staging.sh '${{ inputs.operation }}'
