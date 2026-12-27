@@ -46,7 +46,7 @@ npm run build --prefix frontend
 | Web routes | What to inspect | Evidence |
 |---|---|---|
 | `/`, `/demo`, `/demo/skill-gap`, `/demo/entry-sheet` | Synthetic profile, transient ranking, sample gap and writing feedback | [Browser tests](frontend/tests/e2e/site.spec.ts) |
-| `/sign-in`, `/profile` | Session, preferences, PDF/TXT and pasted text, evidence review and confirmation | [Résumé tests](backend/tests/integration/test_resume.py) |
+| `/sign-in`, `/profile` | Session, preferences, PDF/TXT evidence review and confirmation. Pasted text is an API capability. | [Résumé tests](backend/tests/integration/test_resume.py) |
 | `/roles`, `/roles/{id}`, `/recommendations`, `/skill-gap` | Filters, ranking components and unknown versus reported gaps | [Ranking tests](backend/tests/integration/test_ranking.py) |
 | `/companies`, `/companies/{id}`, `/compare` | Counts, dates, suppressed samples and comparison of up to three companies | [Analytics tests](backend/tests/integration/test_company_analytics.py) |
 | `/entry-sheet` | Private draft and asynchronous rubric feedback in development | [Essay tests](backend/tests/integration/test_essay.py) |

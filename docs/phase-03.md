@@ -2,7 +2,7 @@
 
 ## Reproduce the synthetic endpoint demo
 
-Use the [local quick start](../README.md#phase-3-local-quick-start) first. Apply Alembic through `004_resume_sections` and seed the skill dictionary. This demo uses a temporary API with the deterministic local student, the regular worker, PostgreSQL and the shared private volume. It never calls an external model. Use a disposable local workspace. The local identity is shared by everyone with access to that listener.
+Use the [local quick start](../README.md#run-locally) first. Apply Alembic to head and seed the skill dictionary. This demo uses a temporary API with the deterministic local student, the regular worker, PostgreSQL and the shared private volume. It never calls an external model. Use a disposable local workspace. The local identity is shared by everyone with access to that listener.
 
 From the repository root in PowerShell with Docker Desktop running:
 

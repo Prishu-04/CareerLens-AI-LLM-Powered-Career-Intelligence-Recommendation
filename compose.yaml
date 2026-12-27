@@ -72,6 +72,11 @@ services:
       context: backend
       dockerfile: Dockerfile
     command: ["uv", "run", "--frozen", "python", "-m", "careerlens.worker"]
+    healthcheck:
+      test: [CMD, python, -c, "import os,psycopg,sys; sys.exit(0 if psycopg.connect(os.environ['DATABASE_URL']).execute(\"SELECT 1 FROM worker_status WHERE seen > now()-interval '100 seconds'\").fetchone() else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     environment:
       EXTRACTION_URL: ${EXTRACTION_URL:-}
       DAILY_LLM_BUDGET: ${DAILY_LLM_BUDGET:-100}

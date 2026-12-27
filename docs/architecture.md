@@ -32,7 +32,7 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 | Python | CPython 3.14.7; `uv` 0.14.0; Ruff + mypy + pytest | Local lock/sync and Docker builds verified; see ADR-0005 |
 | Web | Node.js 24.21.0; npm and `package-lock.json`; strict TypeScript Next.js/React | Pinned in `.nvmrc`, frontend engine, lockfile, CI and images; npm install/typecheck/lint verified; see ADR-0005 |
 | Backend | FastAPI, Pydantic, SQLAlchemy Core, Alembic; generated OpenAPI types | Pinned in backend and frontend locks |
-| Data | PostgreSQL 16 with pgvector 0.8.0; Alembic migrations; optional Redis | Local integration tests exercise full text and vector(384) |
+| Data | PostgreSQL 16 with pgvector 0.8.0, Alembic migrations and required Redis readiness | Local integration tests exercise full text and vector(384) |
 | Document storage | LocalObjects on a private volume | S3 infrastructure only. Keep hosted uploads off pending a shared adapter and purge drill. |
 | Identity | OIDC authorization-code + PKCE, server-side secure cookie session; Cognito planned hosted provider; controlled local/test identity only | Validate issuer/audience/state/nonce/CSRF and prove dev identity cannot start in hosted mode |
 | LLM | OpenAI chat and essay adapters, structured extraction endpoint and deterministic local modes | Live use requires separate privacy, credential, retention and cost verification. |
@@ -75,7 +75,7 @@ Every API handler is an inbound adapter only; ownership is derived from authenti
 
 Local target: developer tools -> Compose web/API/worker/PostgreSQL+pgvector/Redis and optional MLflow; private local object volume; deterministic synthetic fixtures and mocked providers by default. Migrations are an explicit one-shot operation. PostgreSQL owns structured records and durable job state. Redis and vector/full-text indexes are supporting/derived only. API and worker use the same backend image/revision.
 
-Hosted target (not authorized or provisioned): public HTTPS ALB -> web task -> private API/worker tasks -> private RDS PostgreSQL+pgvector and S3; optional cache only if justified; OIDC/Cognito and external LLM via backend adapters; secrets through AWS Secrets Manager/IAM; logs/metrics through CloudWatch. Build immutable images, verify staging, apply compatible migration after backup/approval, and verify public smoke before claiming deployment. The Phase 10 image report has 16 unresolved high findings; staging is blocked until each receives remediation or evidence-based disposition. A public URL is a release claim only after live verification. Cost varies materially with database, ALB, networking/NAT, storage, logs, identity and LLM usage; no free-tier assumption.
+The [restricted staging design](deployment.md) routes HTTPS through an allowlisted ALB to web, then to a private API. The worker leases jobs from RDS. Redis is required, S3 is reserved and external providers are off. See [current security findings](security.md) before considering deployment.
 
 Alternatives recorded: Poetry/pip-tools vs `uv` (uv 0.14.0 pinned in Phase 1); pnpm vs npm (npm lockfile); local identity vs OIDC (local only for explicitly enabled dev/test, OIDC for hosted); local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
 

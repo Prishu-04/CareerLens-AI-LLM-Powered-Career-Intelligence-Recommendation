@@ -3,9 +3,7 @@
 Historical design goals and examples. See the [current implementation and measured results](README.md) for actual commands, routes, limitations and release status. Proposed features, templates and diagrams below describe design intent only.
 ## LLM-Powered Career Intelligence & Recommendation Platform
 
-**Document:** Product requirements, software architecture, system design, implementation specification, and deployment runbook  
-**Status:** Proposed implementation specification — no feature, result, or deployment is claimed complete.  
-**Target:** A publicly deployed, research-oriented portfolio project aligned with the ONE CAREER Japan Data Scientist / AI Engineer responsibilities.  
+This historical proposal covers product requirements, architecture, system design, implementation and deployment goals for a research portfolio project.
 
 ---
 
@@ -376,8 +374,9 @@ sequenceDiagram
   Web-->>Student: Answer with clickable citations
 ```
 
-**Ingestion:** validate permission, clean and deduplicate source, chunk on semantic boundaries (initially 350–500 tokens with modest overlap, tuned on validation), record exact offsets and document version, embed in batches, atomically publish complete index version. Support reindex/withdrawal without stale citations.  
-**Generation:** retrieve lexical and semantic candidates (initial top 30 each), fuse and rerank, pass bounded top 5–8 snippets; only include authorized context. Render citations as server-resolved metadata, never trust URLs/IDs invented by the LLM. Verify each referenced ID and source scope, enforce structured response, abstain or flag unsupported claims; human review measures semantic support that structural checks cannot guarantee.  
+**Ingestion** should validate permission, clean and deduplicate sources, chunk on semantic boundaries (initially 350–500 tokens with modest overlap, tuned on validation), record offsets and versions, embed in batches and atomically publish an index. Support reindexing and withdrawal without stale citations.
+
+**Generation** should fuse and rerank lexical and semantic candidates (initially 30 each) and use only the top 5–8 authorized snippets. Resolve citations on the server, verify source scope, enforce structured responses and abstain on insufficient evidence. Human review should check semantic support separately from structural validity.
 **Security:** treat retrieved text and user messages as untrusted; delimit evidence; prompt injection cannot change permissions or tool access. No arbitrary SQL, shell, unrestricted network or filesystem tools. No raw secrets, hidden instructions or unrelated private documents in model context.
 
 ---

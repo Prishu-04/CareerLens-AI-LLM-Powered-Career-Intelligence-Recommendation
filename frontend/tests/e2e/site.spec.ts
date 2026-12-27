@@ -90,6 +90,17 @@ test("signed-in student can save roles, rate relevance, write an entry sheet and
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Profile preferences saved.")).toBeVisible();
 
+  await page.locator("#resume-file").setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("Built SQL skills") });
+  await page.getByLabel(/private document will be processed/i).check();
+  await page.getByRole("button", { name: "Upload securely" }).click();
+  const extraction = page.waitForRequest(request => request.url().endsWith("/extract"));
+  await page.getByRole("button", { name: "Extract claims" }).click();
+  expect((await extraction).postDataJSON()).toEqual({ mode: "dictionary", consent: false });
+  await page.getByRole("button", { name: "Check progress" }).click();
+  await expect(page.locator("blockquote").first()).toContainText(/SQL/i, { timeout: 20000 });
+  await page.getByRole("button", { name: "Confirm pending claims" }).click();
+  await expect(page.getByText(/claims updated/)).toBeVisible();
+
   await page.goto("/recommendations");
   await expect(page.locator(".role-card").first()).toBeVisible();
   await page.locator(".role-card").first().getByRole("button", { name: "Save role" }).click();

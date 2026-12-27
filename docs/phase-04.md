@@ -1,6 +1,6 @@
 # Phase 4: role relevance and skill gaps
 
-Use the [local setup](../README.md#phase-4-local-quick-start) through migration and seed. Run `make train` (`mingw32-make train` on Windows) from the root with Compose configured. Equivalent commands:
+Use the [local setup](../README.md#run-locally) through migration and seed. Run `make train` (`mingw32-make train` on Windows) from the root with Compose configured. Equivalent commands:
 
 ```sh
 cd backend

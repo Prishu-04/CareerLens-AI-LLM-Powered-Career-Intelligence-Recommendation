@@ -7,11 +7,8 @@ The canonical development contract is generated from FastAPI. `make api-types` e
 From PowerShell at the repository root:
 
 ```powershell
-docker compose --env-file .env.example up -d postgres redis
-docker compose --env-file .env.example run --rm api uv run --frozen alembic upgrade head
+# First configure the isolated test services linked below.
 Set-Location backend
-$env:DATABASE_URL = 'postgresql://postgres:local-dev-only@127.0.0.1:15438/phase8_test'
-$env:REDIS_URL = 'redis://127.0.0.1:16388/0'
 python -m uv run --locked pytest -q
 python -m uv run --locked ruff check src tests scripts
 python -m uv run --locked mypy src/careerlens
@@ -22,7 +19,7 @@ npm run build --prefix frontend
 make api-types
 ```
 
-Use a dedicated disposable PostgreSQL database ending in `_test` for backend integration tests. The suite applies additive migrations from the existing schema; it does not reset or drop production data. Omit the temporary URL assignments when using an already configured isolated test environment.
+Use the [isolated test recipe](phase-reports/phase-13.md#isolated-tests) to supply `DATABASE_URL` and `REDIS_URL` for pytest. Development Compose does not publish those ports. Never point the suite at a shared database.
 
 ## Authentication and request envelope
 
