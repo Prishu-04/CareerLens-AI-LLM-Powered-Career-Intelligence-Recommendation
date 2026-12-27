@@ -106,7 +106,7 @@ export default function SupabaseConsentPage() {
       {details.redirect_uri && <p className="help-text">Return address: <code>{details.redirect_uri}</code></p>}
       {scopes.length > 0 && <><h3>Requested permissions</h3><ul>{scopes.map((scope) => <li key={scope}>{scope}</li>)}</ul></>}
       <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button></div>
-    </section> : client && authorizationId && <section className="card" aria-labelledby="account-title">
+    </section> : client && authorizationId ? <section className="card" aria-labelledby="account-title">
       <h2 id="account-title">{mode === "sign-in" ? "Sign in" : "Create an account"}</h2>
       <p>Use the email and password for your Supabase project.</p>
       <form className="section" onSubmit={(event) => void authenticate(event)}>
@@ -114,7 +114,7 @@ export default function SupabaseConsentPage() {
         <div className="field section"><label htmlFor="supabase-password">Password</label><input id="supabase-password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)}/></div>
         <div className="button-row section"><button className="button button-primary" disabled={busy || !authorizationId}>{busy ? "Please wait…" : mode === "sign-in" ? "Sign in" : "Create account"}</button><button type="button" className="button" disabled={busy} onClick={() => { setMode(mode === "sign-in" ? "sign-up" : "sign-in"); setMessage(""); }}>{mode === "sign-in" ? "Create account" : "Back to sign in"}</button></div>
       </form>
-    </section> : !message && <p role="status">Loading sign-in…</p>}
+    </section> : !message ? <p role="status">Loading sign-in…</p> : null}
     {message && <p role="status" className="section">{message}</p>}
   </main>;
 }
