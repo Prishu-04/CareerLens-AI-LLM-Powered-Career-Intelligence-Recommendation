@@ -10,7 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", case_sensitive=False, hide_input_in_errors=True
+    )
 
     app_env: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
@@ -44,12 +46,28 @@ class Settings(BaseSettings):
         if self.app_env == "production":
             if self.local_dev_identity_enabled:
                 raise ValueError("Local development identity is forbidden in production")
-            if "local-dev-only" in self.database_url or "127.0.0.1" in self.database_url:
+            db = urlsplit(self.database_url)
+            if (
+                db.scheme != "postgresql"
+                or db.hostname in (None, "localhost", "::1", "0.0.0.0")
+                or db.hostname.startswith("127.")
+                or "local-dev-only" in self.database_url
+                or db.path in ("", "/")
+            ):
                 raise ValueError("Production requires an explicit non-local database configuration")
             if len(self.session_secret.get_secret_value()) < 32:
                 raise ValueError("Production requires a session secret of at least 32 characters")
             if not self.cookie_secure:
                 raise ValueError("Production requires secure cookies")
+            if self.log_level.upper() not in {"INFO", "WARNING", "ERROR", "CRITICAL"}:
+                raise ValueError("Unsafe production log level")
+            if self.chat_provider == "openai" and not (
+                self.chat_model
+                and self.chat_openai_key.get_secret_value()
+                and self.daily_llm_budget
+                and self.user_daily_llm_budget
+            ):
+                raise ValueError("Live chat requires model, credentials and positive budgets")
         origin = urlsplit(self.app_origin)
         if (
             not origin.hostname
@@ -57,7 +75,8 @@ class Settings(BaseSettings):
             or origin.path
             or origin.query
             or origin.fragment
-            or origin.username
+            or origin.username is not None
+            or origin.port == 0
         ):
             raise ValueError("Expected an exact application origin")
         if self.app_env == "production" and origin.scheme != "https":
@@ -66,8 +85,16 @@ class Settings(BaseSettings):
             self.oidc_issuer or origin.hostname not in ("localhost", "127.0.0.1", "::1")
         ):
             raise ValueError("Local identity requires a loopback origin and no hosted issuer")
-        if self.oidc_issuer and (
-            not self.oidc_client_id or not self.oidc_issuer.startswith("https://")
+        issuer = urlsplit(self.oidc_issuer)
+        if (
+            self.oidc_issuer or self.oidc_client_id or self.oidc_client_secret.get_secret_value()
+        ) and (
+            not self.oidc_client_id
+            or issuer.scheme != "https"
+            or not issuer.hostname
+            or issuer.username is not None
+            or issuer.query
+            or issuer.fragment
         ):
             raise ValueError("OIDC requires an HTTPS issuer and client ID")
         if self.extraction_url:

@@ -33,3 +33,9 @@ mlruns/
 .DS_Store
 Thumbs.db
 CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md
+.terraform/
+*.tfstate*
+*.tfvars*
+*.tfplan
+*.backend.hcl
+crash*.log

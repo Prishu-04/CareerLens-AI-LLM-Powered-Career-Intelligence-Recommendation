@@ -1,0 +1,60 @@
+name: careerlens-p11
+x-runtime: &runtime
+  read_only: true
+  tmpfs: [/tmp:rw,noexec,nosuid,size=64m]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+x-backend: &backend
+  <<: *runtime
+  image: careerlens-p11-backend
+  environment: &settings
+    APP_ENV: production
+    DATABASE_URL: postgresql://fixture:${P11_DB:?set random hex}@postgres:5432/synthetic_test
+    REDIS_URL: redis://redis:6379/0
+    SESSION_SECRET: ${P11_SESSION:?set random hex}
+    COOKIE_SECURE: 'true'
+    APP_ORIGIN: https://staging.invalid
+    LOCAL_DEV_IDENTITY_ENABLED: 'false'
+    DAILY_LLM_BUDGET: '0'
+    USER_DAILY_LLM_BUDGET: '0'
+    CHAT_PROVIDER: disabled
+    OBJECT_ROOT: /tmp/private
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+    tmpfs: [/var/lib/postgresql/data]
+    environment:
+      POSTGRES_USER: fixture
+      POSTGRES_DB: synthetic_test
+      POSTGRES_PASSWORD: ${P11_DB:?set random hex}
+    healthcheck:
+      test: [CMD, pg_isready, -h, '127.0.0.1', -U, fixture, -d, synthetic_test]
+      interval: 3s
+  redis:
+    image: redis:7.4.2-alpine3.21@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952
+    command: [redis-server, --save, '', --appendonly, 'no']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+  api:
+    <<: *backend
+    build: {context: backend, target: production}
+  worker:
+    <<: *backend
+    command: [python, -m, careerlens.worker]
+    healthcheck:
+      test: [CMD, python, -c, "import os,psycopg,sys; sys.exit(0 if psycopg.connect(os.environ['DATABASE_URL']).execute(\"SELECT 1 FROM worker_status WHERE seen > now()-interval '100 seconds'\").fetchone() else 1)"]
+      interval: 10s
+      timeout: 5s
+  web:
+    <<: *runtime
+    image: careerlens-p11-web
+    build: frontend
+    environment:
+      CAREERLENS_API_INTERNAL_URL: http://api:8000
+    ports: ["127.0.0.1:13111:3000"]
+    depends_on:
+      api: {condition: service_healthy}
