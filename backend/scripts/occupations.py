@@ -5,6 +5,7 @@ import io
 import json
 import math
 from collections import Counter, defaultdict
+from collections.abc import Iterator, Mapping
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
@@ -34,7 +35,7 @@ HASHES = {
 }
 
 
-def partition(code):
+def partition(code: str) -> str:
     if code[:2] in {"15", "19", "29", "47"}:
         return "test"
     if code[:2] in {"13", "17", "25", "51"}:
@@ -42,7 +43,7 @@ def partition(code):
     return "train"
 
 
-def source(name):
+def source(name: str) -> Iterator[dict[str, str]]:
     path = OUT / "raw" / (name + ".csv")
     archive = OUT.parent / "onet31.zip"
     if archive.exists():
@@ -61,7 +62,9 @@ def source(name):
     return csv.DictReader(io.StringIO(data.decode("utf-8-sig"), newline=""))
 
 
-def ratings(occupations):
+def ratings(
+    occupations: Mapping[str, Mapping[str, str]],
+) -> Iterator[tuple[str, str, str, str, float, str, str, str]]:
     seen = set()
     for domain in DOMAINS:
         for row in source(domain):
@@ -86,14 +89,19 @@ def ratings(occupations):
             )
 
 
-def write_json(path, body):
+def write_json(path: Path, body: object) -> None:
     data = json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=2)
     tmp = path.with_suffix(".tmp")
     tmp.write_bytes((data + "\n").encode())
     tmp.replace(path)
 
 
-def fit(codes, docs, matrix, targets):
+def fit(
+    codes: list[str],
+    docs: list[str],
+    matrix: np.ndarray,
+    targets: Mapping[str, Mapping[str, int]],
+) -> tuple[dict[str, np.ndarray], dict[str, object]]:
     train = np.array([partition(c) == "train" for c in codes])
     vectorizer = TfidfVectorizer(tokenizer=tokens, token_pattern=None, lowercase=False)
     vectorizer.fit([doc for doc, include in zip(docs, train, strict=True) if include])
@@ -123,7 +131,11 @@ def fit(codes, docs, matrix, targets):
     }
 
 
-def evaluate(codes, targets, signals):
+def evaluate(
+    codes: list[str],
+    targets: Mapping[str, Mapping[str, int]],
+    signals: Mapping[str, np.ndarray],
+) -> tuple[dict[str, dict[str, dict[str, float | int]]], dict[str, list[str]]]:
     report, matches = {}, {}
     for name, scores in signals.items():
         groups = defaultdict(list)
@@ -134,7 +146,7 @@ def evaluate(codes, targets, signals):
                 matches[code] = order[:5]
             split = partition(code)
             if split != "train" and 2 in targets[code].values():
-                groups[split].append(metrics(order, targets[code]))
+                groups[split].append(metrics(order, dict(targets[code])))
                 coverage[split].update(order)
         report[name] = {
             split: dict(
@@ -147,7 +159,7 @@ def evaluate(codes, targets, signals):
     return report, matches
 
 
-def main():
+def main() -> None:
     (OUT / "raw").mkdir(parents=True, exist_ok=True)
     (OUT / "public").mkdir(exist_ok=True)
     occupations = {row[CODE]: row for row in source("occupation_data")}
@@ -161,7 +173,8 @@ def main():
     )
     writer.writerows(rows)
     payload = data.getvalue().encode()
-    values, skills = defaultdict(dict), defaultdict(list)
+    values: defaultdict[str, dict[str, float]] = defaultdict(dict)
+    skills: defaultdict[str, list[tuple[str, float]]] = defaultdict(list)
     for code, element, domain, name, score, *_ in rows:
         values[code][element] = score
         if domain.endswith("skills"):
@@ -172,7 +185,7 @@ def main():
     # Missing/suppressed values carry no signal after train-only mean imputation.
     means = np.nanmean(matrix[[partition(c) == "train" for c in codes]], axis=0)
     matrix = np.where(np.isnan(matrix), means, matrix)
-    targets = defaultdict(dict)
+    targets: defaultdict[str, dict[str, int]] = defaultdict(dict)
     for row in source("related_occupations"):
         a, b = row[CODE], row["Related O*NET-SOC Code"]
         if a != b and a in values and b in values:

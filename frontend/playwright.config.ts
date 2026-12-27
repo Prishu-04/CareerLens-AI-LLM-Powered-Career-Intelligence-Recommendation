@@ -8,7 +8,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR ?? "C:/Users/KIIT/AppData/Local/Temp/opencode/careerlens-playwright-results",
-  use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL, trace: "off", screenshot: "off" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `npm run dev -- --port ${port}`,

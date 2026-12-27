@@ -20,7 +20,7 @@ jobs:
         with:
           version: "0.14.0"
       - run: uv sync --project backend --locked --all-groups
-      - run: cd backend && uv run --locked ruff check src tests
+      - run: cd backend && uv run --locked ruff check src tests scripts/occupations.py
       - run: cd backend && uv run --locked mypy src/careerlens
       - run: cd backend && uv run --locked pytest
 

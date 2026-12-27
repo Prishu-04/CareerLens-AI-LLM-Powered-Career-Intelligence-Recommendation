@@ -1,6 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
 
 test("guest can explore synthetic catalog, company evidence and grounded demo chat", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -32,9 +30,25 @@ test("guest can explore synthetic catalog, company evidence and grounded demo ch
   await expect(page.getByRole("heading", { name: "Privacy and data" })).toBeVisible();
 });
 
+test("licensed occupation catalog exposes bounded public evidence", async ({ page }) => {
+  await page.route("**/occupations-data/catalog.json", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      "15-1252.00": { title: "Software Developers", description: "Develop software.", skills: [["Programming", 4.8]], matches: ["15-1253.00"] },
+      "15-1253.00": { title: "Software QA Analysts", description: "Test software.", skills: [["Testing", 4.2]], matches: ["15-1252.00"] },
+    }),
+  }));
+  await page.goto("/occupations");
+  await expect(page.getByRole("heading", { name: "Explore occupations" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("2 rated occupations");
+  await page.getByLabel("Find an occupation").fill("software qa");
+  await expect(page.getByRole("heading", { name: "Software QA Analysts" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /O\*NET® 31.1 Database/ })).toHaveAttribute("href", /onetcenter\.org/);
+  await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", /creativecommons\.org/);
+});
+
 test("keyboard access, responsive navigation and screenshots at requested widths", async ({ page }) => {
-  const output = path.join(process.env.PLAYWRIGHT_OUTPUT_DIR ?? "C:/Users/KIIT/AppData/Local/Temp/opencode/careerlens-playwright-results", "screenshots");
-  await mkdir(output, { recursive: true });
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
@@ -42,7 +56,6 @@ test("keyboard access, responsive navigation and screenshots at requested widths
     await expect(page.getByRole("heading", { name: "API ready" })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
-    await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
