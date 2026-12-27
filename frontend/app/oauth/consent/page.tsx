@@ -1,0 +1,120 @@
+"use client";
+
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { FormEvent, useEffect, useState } from "react";
+
+type OAuthDetails = {
+  authorization_id?: string;
+  client?: { name?: string };
+  redirect_uri?: string;
+  scope?: string;
+  redirect_url?: string;
+};
+
+export default function SupabaseConsentPage() {
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [authorizationId, setAuthorizationId] = useState("");
+  const [details, setDetails] = useState<OAuthDetails | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("authorization_id") ?? "";
+    setAuthorizationId(id);
+    void fetch("/api/supabase-config", { cache: "no-store" })
+      .then(async (response) => {
+        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
+        if (!config.configured || !config.url || !config.publishableKey) {
+          setMessage("Supabase sign-in is not configured yet.");
+          return;
+        }
+        setClient(createClient(config.url, config.publishableKey));
+      })
+      .catch(() => setMessage("Could not load the Supabase sign-in configuration."));
+  }, []);
+
+  useEffect(() => {
+    if (!client || !authorizationId) return;
+    void client.auth.getSession().then(({ data, error }) => {
+      if (error) setMessage(error.message);
+      else if (data.session) void loadAuthorization(client, authorizationId);
+    });
+  }, [client, authorizationId]);
+
+  const loadAuthorization = async (supabase: SupabaseClient, id: string) => {
+    setBusy(true);
+    setMessage("");
+    const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
+    setBusy(false);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    const result = data as OAuthDetails;
+    if (result.redirect_url) {
+      window.location.assign(result.redirect_url);
+      return;
+    }
+    setDetails(result);
+  };
+
+  const authenticate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!client) return;
+    setBusy(true);
+    setMessage("");
+    if (mode === "sign-in") {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      setBusy(false);
+      if (error) setMessage(error.message);
+      else await loadAuthorization(client, authorizationId);
+      return;
+    }
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.href },
+    });
+    setBusy(false);
+    if (error) setMessage(error.message);
+    else if (data.session) await loadAuthorization(client, authorizationId);
+    else setMessage("Check your email to confirm your account, then return here to continue.");
+  };
+
+  const decide = async (approve: boolean) => {
+    if (!client || !authorizationId) return;
+    setBusy(true);
+    setMessage("");
+    const result = approve
+      ? await client.auth.oauth.approveAuthorization(authorizationId)
+      : await client.auth.oauth.denyAuthorization(authorizationId);
+    setBusy(false);
+    if (result.error) setMessage(result.error.message);
+    else window.location.assign(result.data.redirect_url);
+  };
+
+  const scopes = details?.scope?.split(/\s+/).filter(Boolean) ?? [];
+  return <main id="main" className="page-wrap">
+    <div className="page-heading"><div><p className="eyebrow">Secure authorization</p><h1>CareerLens sign-in</h1><p>Sign in with your Supabase account to continue. Review the access request before approving it.</p></div></div>
+    {!authorizationId && <div className="notice notice-error" role="alert"><span className="notice-dot"/><p>This authorization request is missing its ID. Start sign-in again from CareerLens.</p></div>}
+    {details ? <section className="card" aria-labelledby="request-title">
+      <h2 id="request-title">Authorize {details.client?.name ?? "CareerLens"}</h2>
+      <p>CareerLens requests access to your Supabase identity.</p>
+      {details.redirect_uri && <p className="help-text">Return address: <code>{details.redirect_uri}</code></p>}
+      {scopes.length > 0 && <><h3>Requested permissions</h3><ul>{scopes.map((scope) => <li key={scope}>{scope}</li>)}</ul></>}
+      <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button></div>
+    </section> : client && authorizationId && <section className="card" aria-labelledby="account-title">
+      <h2 id="account-title">{mode === "sign-in" ? "Sign in" : "Create an account"}</h2>
+      <p>Use the email and password for your Supabase project.</p>
+      <form className="section" onSubmit={(event) => void authenticate(event)}>
+        <div className="field"><label htmlFor="supabase-email">Email</label><input id="supabase-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)}/></div>
+        <div className="field section"><label htmlFor="supabase-password">Password</label><input id="supabase-password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)}/></div>
+        <div className="button-row section"><button className="button button-primary" disabled={busy || !authorizationId}>{busy ? "Please wait…" : mode === "sign-in" ? "Sign in" : "Create account"}</button><button type="button" className="button" disabled={busy} onClick={() => { setMode(mode === "sign-in" ? "sign-up" : "sign-in"); setMessage(""); }}>{mode === "sign-in" ? "Create account" : "Back to sign in"}</button></div>
+      </form>
+    </section> : !message && <p role="status">Loading sign-in…</p>}
+    {message && <p role="status" className="section">{message}</p>}
+  </main>;
+}

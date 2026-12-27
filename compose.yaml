@@ -110,6 +110,8 @@ services:
     environment:
       CAREERLENS_API_INTERNAL_URL: http://api:8000
       NEXT_TELEMETRY_DISABLED: "1"
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     volumes:
       - ./backend/artifacts/occupations/public:/app/public/occupations-data:ro
     ports:
