@@ -20,5 +20,5 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  return <footer className="site-footer"><div><Link className="brand footer-brand" href="/">CareerLens<span className="brand-ai"> AI</span></Link><p>Independent student decision support.</p></div><div className="footer-links"><Link href="/privacy">Privacy</Link><Link href="/methodology">Methodology</Link><Link href="/settings">Settings</Link></div><p className="footer-note">Synthetic examples are clearly labeled. Relevance is not a hiring prediction.</p></footer>;
+  return <footer className="site-footer"><div><Link className="brand footer-brand" href="/">CareerLens<span className="brand-ai"> AI</span></Link><p>Independent student decision support.</p></div><div className="footer-links"><Link href="/occupations">US occupations</Link><Link href="/privacy">Privacy</Link><Link href="/methodology">Methodology</Link><Link href="/settings">Settings</Link></div><p className="footer-note">Synthetic examples are clearly labeled. Relevance is not a hiring prediction.</p></footer>;
 }

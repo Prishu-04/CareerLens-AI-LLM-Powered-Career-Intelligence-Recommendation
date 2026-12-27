@@ -17,6 +17,37 @@ const allowed: Array<[string, RegExp]> = [
 ];
 
 type Context = { params: Promise<{ path: string[] }> };
+// Leave room for multipart framing around a 5 MB document. Enforce the
+// limit while streaming as well as on declared lengths.
+async function boundedBody(request: Request, limit: number) {
+  if (!request.body) return undefined;
+  if (Number(request.headers.get("content-length")) > limit) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return body;
+}
+
 async function forward(request: Request, context: Context) {
   const { path } = await context.params;
   const clean = path.join("/");
@@ -32,8 +63,10 @@ async function forward(request: Request, context: Context) {
   if (!headers.has("x-request-id")) headers.set("x-request-id", crypto.randomUUID());
   try {
     const upstreamPath = clean === "health/ready" ? "/health/ready" : `/api/v1/${clean}`;
+    const body = await boundedBody(request, clean === "uploads" ? 6 * 1024 * 1024 : 1024 * 1024);
+    if (body === null) return NextResponse.json({ code: "payload_too_large", message: "Request exceeds the size limit.", request_id: crypto.randomUUID(), details: {} }, { status: 413 });
     const upstream = await fetch(`${base}${upstreamPath}${incoming.search}`, {
-      method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
+      method: request.method, headers, body,
       cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000),
     });
     const out = new Headers();
