@@ -9,6 +9,7 @@ CareerLens can use Supabase Auth as its OIDC identity provider. The API validate
 3. Ensure the project signs OIDC ID tokens with **RS256**. CareerLens verifies RS256 tokens against the project's JWKS endpoint.
 4. Under **Authentication → OAuth Apps**, register a confidential client named `CareerLens Local`, using `client_secret_basic`, with the exact redirect URI `http://localhost:3000/api/v1/auth/callback`. Save the client ID and client secret.
 5. In the project settings, copy the Project URL and publishable key (the legacy `anon` key is also public and usable here).
+6. Under **Authentication → Sign In / Providers**, enable Google, Azure (Microsoft), and GitHub and enter each provider's OAuth credentials. Supabase displays the callback URL to register with each provider. The buttons on CareerLens become usable only for providers enabled here.
 
 ## Configure the local app
 

@@ -218,6 +218,7 @@ def main() -> None:
         results=scores,
     )
     (OUT / "ratings.csv").write_bytes(payload)
+    (OUT / "public/ratings.csv").write_bytes(payload)
     write_json(OUT / "public/catalog.json", catalog)
     write_json(Path("evaluation/occupations-31-1.json"), report)
     print(json.dumps(report, indent=2))

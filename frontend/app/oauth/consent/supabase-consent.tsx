@@ -80,6 +80,20 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId: 
     else setMessage("Check your email to confirm your account, then return here to continue.");
   };
 
+  const authenticateWithProvider = async (provider: "google" | "azure" | "github") => {
+    if (!client) return;
+    setBusy(true);
+    setMessage("");
+    const { data, error } = await client.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.href, skipBrowserRedirect: true },
+    });
+    setBusy(false);
+    if (error) setMessage(error.message);
+    else if (data.url) window.location.assign(data.url);
+    else setMessage("The identity provider did not return a sign-in URL.");
+  };
+
   const decide = async (approve: boolean) => {
     if (!client || !authorizationId) return;
     setBusy(true);
@@ -104,7 +118,9 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId: 
       <div className="button-row section"><button className="button button-primary" disabled={busy} onClick={() => void decide(true)}>Approve</button><button className="button" disabled={busy} onClick={() => void decide(false)}>Deny</button></div>
     </section> : client && authorizationId ? <section className="card" aria-labelledby="account-title">
       <h2 id="account-title">{mode === "sign-in" ? "Sign in" : "Create an account"}</h2>
-      <p>Use the email and password for your Supabase project.</p>
+      <p>Choose a provider connected to your Supabase project, or use email and password.</p>
+      <div className="button-row section" aria-label="Sign in with a provider"><button className="button" disabled={busy} onClick={() => void authenticateWithProvider("google")}>Continue with Google</button><button className="button" disabled={busy} onClick={() => void authenticateWithProvider("azure")}>Continue with Microsoft</button><button className="button" disabled={busy} onClick={() => void authenticateWithProvider("github")}>Continue with GitHub</button></div>
+      <div className="divider section" role="separator"><span>or use email</span></div>
       <form className="section" onSubmit={(event) => void authenticate(event)}>
         <div className="field"><label htmlFor="supabase-email">Email</label><input id="supabase-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)}/></div>
         <div className="field section"><label htmlFor="supabase-password">Password</label><input id="supabase-password" type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)}/></div>
