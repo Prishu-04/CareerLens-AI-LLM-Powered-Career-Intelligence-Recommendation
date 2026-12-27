@@ -9,6 +9,8 @@ Use the [quick start](../README.md#run-locally) with local identity enabled, `CH
 5. **Act on a result.** Open `/recommendations`, inspect a role and compare its requirements against confirmed skills. Save the role and verify `/saved`. Feedback requires separate consent. In `/entry-sheet` enter “I built a small API and wrote tests for its error responses.” Consent, save and analyze. Inspect the clarity feedback against the original wording. `/demo/entry-sheet` provides a fictional sample without login.
 6. **Close the loop.** Return to `/dashboard` to check persisted counts. Show `/settings` and `/privacy`, including deletion and retention. Leave deletion unsubmitted. Open `/methodology` and the [results table](../README.md#measured-ranking-results). Explain the tie between semantic and hybrid ranking and the limits of overlap-generated labels. End with `make down`.
 
+For the independent real-data view, run `mingw32-make occupations` then restart the web service and visit `/occupations`. Filter to `15-1252.00`, compare the six displayed skill ratings, and follow one of the five linked similar occupations. This is an occupational taxonomy example, separate from synthetic student profiles and employer reviews. Keep the attribution and limitations visible.
+
 ## Media instructions
 
 No captures are supplied. Only with permission, use an isolated fictional session at 390, 768 and 1440 px. Capture the app viewport only. Hide notifications, account details, file paths, identifiers and developer tools. Review every frame for sensitive content and retain the synthetic disclosure. Obtain separate permission before sharing.

@@ -40,7 +40,7 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 | Ranking | Reproducible TF-IDF baseline first; semantic and hybrid candidate; learned ranker only with sufficient independent labels | Freeze grouped split and validate on development data; no claim of learned ranking absent evidence |
 | Deployment | Local Compose first; AWS ECS/Fargate, RDS PostgreSQL+pgvector and S3 are target only | Local builds verified. Hosted/provider choice, region, budget and approval are blockers before resource creation |
 
-Python, Node, PostgreSQL/pgvector, Redis, uv and optional MLflow image references use registry-verified manifest digests. No cloud resources are created.
+Python, Node, PostgreSQL/pgvector and Redis image references use registry-verified manifest digests. No cloud resources are created. MLflow is removed from Compose: the prior optional tracking server had no authentication and permitted artifact writes.
 
 ## Module, route, use-case, port and evidence map
 
@@ -73,9 +73,9 @@ Every API handler is an inbound adapter only; ownership is derived from authenti
 
 ## Runtime and deployment flow
 
-Local target: developer tools -> Compose web/API/worker/PostgreSQL+pgvector/Redis and optional MLflow; private local object volume; deterministic synthetic fixtures and mocked providers by default. Migrations are an explicit one-shot operation. PostgreSQL owns structured records and durable job state. Redis and vector/full-text indexes are supporting/derived only. API and worker use the same backend image/revision.
+Local target: developer tools -> Compose web/API/worker/PostgreSQL+pgvector/Redis; private local object volume; deterministic synthetic fixtures and mocked providers by default. Migrations are an explicit one-shot operation. PostgreSQL owns structured records and durable job state. Redis and vector/full-text indexes are supporting/derived only. API and worker use the same backend image/revision.
 
-The [restricted staging design](deployment.md) routes HTTPS through an allowlisted ALB to web, then to a private API. The worker leases jobs from RDS. Redis is required, S3 is reserved and external providers are off. See [current security findings](security.md) before considering deployment.
+The [restricted staging design](deployment.md) routes HTTPS through an allowlisted ALB to web, then to a private API. The worker leases jobs from RDS. Redis is required, S3 is reserved and external providers are off. The licensed O*NET browse page reads a static generated catalog from a read-only local web mount; it does not enter the synthetic DB or fit production recommendations. See [current security findings](security.md) before considering deployment.
 
 Alternatives recorded: Poetry/pip-tools vs `uv` (uv 0.14.0 pinned in Phase 1); pnpm vs npm (npm lockfile); local identity vs OIDC (local only for explicitly enabled dev/test, OIDC for hosted); local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
 

@@ -42,6 +42,8 @@ Pagination is deterministic `offset` plus `limit`, default 0/20, max 50. Support
 
 ## Approved alternatives and boundaries
 
+The development API exposes `POST /uploads/{id}/extract` and `/profile/claims`; browser extraction currently returns 403. The client sends `consent:false` to protect the server's external-provider consent gate while dictionary mode requires `true`. The checkbox describes local processing only. Do not claim this workflow works until the interface separates local acknowledgment from provider consent and a browser regression test confirms evidence extraction and claim review.
+
 The README describes `/recommendations`, `/skill-gap`, company catalog/insights, essays and copilot; all are implemented. `POST /companies/compare` is the documented body-based comparison; `GET /compare` remains a query-based compatible route. `GET /companies/{id}/insights` and `/insights?company_id=...` reuse the company insight response. `POST /messages?session_id=...` aliases the documented session-specific message route. `GET /demo/dashboard` is the explicit synthetic alternative to student activity metrics for guests.
 
 Real resume upload and private essay routes remain disabled in production pending the privacy verification described in their phase reports. Their routes do not return fake success. OpenAI integrations require explicit consent, configured credentials and reserved per-user/global daily budget. Admin import/reindex is local synthetic-only; no arbitrary URL import or private corpus browsing is exposed.

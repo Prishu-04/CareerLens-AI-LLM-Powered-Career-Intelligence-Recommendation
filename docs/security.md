@@ -8,6 +8,11 @@
 | Diagnostics | Production TestClient returned 404 for `/docs`, `/redoc`, `/openapi.json` and `/debug`. The [job probe](../backend/src/careerlens/adapters/inbound/api/v1/access.py) rejects production submissions. Verify proxy and ingress separately before hosting. |
 | Private content | [Upload](../backend/tests/integration/test_resume.py), [essay](../backend/tests/integration/test_essay.py) and [chat](../backend/tests/integration/test_copilot.py) tests exercise private workflows. Keep hosted private uploads and essays disabled. Verify object purge, backup expiry and deletion replay before restoring access. |
 | Abuse and cost | The HTTP limiter uses process-local counters. Verify aggregate limits across replicas. Staging disables chat providers and sets both LLM budgets to zero. Never log callback queries, prompts, session identifiers or secrets. |
+| Web proxy | JSON request bodies are capped at 1 MiB and multipart requests at 6 MiB, including chunked requests. Upload files have a separate 5 MiB limit. CSP disallows framing, external base URIs and objects. |
+
+## Known blocking defects
+
+The résumé extraction UI couples local-processing acknowledgment with external-provider consent. Follow-up browser testing uploaded a fictional TXT file, then the API rejected dictionary extraction with 403. Preserve the API provider-consent rule and add a separate optional provider choice. An essay job did not return analysis in the browser check; local worker health reports essay analysis disabled. Diagnose the adapter and disclose feature availability before claiming essay feedback works.
 
 ## Image and source review
 
