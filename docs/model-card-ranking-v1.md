@@ -14,6 +14,8 @@ The serving ranker combines MiniLM semantic similarity, lexical TF-IDF, required
 
 ## Evaluation
 
+Validation used 20 profile groups. B0, B1 and B3 reached NDCG@10 of 0.915, 1.000 and 1.000 respectively in the [frozen run](../backend/ranking/ranker.json). The semantic baseline and hybrid tie on held-out NDCG. Hybrid coverage is lower by 1 of 60 roles. The experiment provides no evidence of incremental ranking quality over B1.
+
 See [Phase 10 evaluation](evaluation.md) and the immutable [run JSON](../backend/evaluation/phase10-0836e264582e.json). On 20 synthetic test profiles and 600 generated same-family judgments, TF-IDF NDCG@10 was .930 and semantic/hybrid were each 1.000. These fixtures are not independent: relevance is generated from skill overlap. Only `Embedded` and `Streaming` were held out. The values cannot estimate real-user quality.
 
 ## Failure modes and safeguards

@@ -4,7 +4,7 @@
 
 ## Dataset integrity and scope
 
-`synthetic-v1` was regenerated and compared byte for byte against every frozen file. Its manifest hash is `d1cac99f6b5002e1c5c1a8fbb46fc3e8c5c7824d7058366a7d45c9dbfc81b143`. All 1,404 records carry `synthetic: true`, `LicenseRef-CareerLens-Synthetic-Internal`, generator attribution and lineage. No third-party source is present in this dataset. Train, validation and test contain 702, 234 and 234 records, grouped by family. The test split contains the `Embedded` and `Streaming` families only.
+`synthetic-v1` was regenerated and compared byte for byte against every frozen file. Its manifest hash is `d1cac99f6b5002e1c5c1a8fbb46fc3e8c5c7824d7058366a7d45c9dbfc81b143`. All 1,170 records carry `synthetic: true`, `LicenseRef-CareerLens-Synthetic-Internal`, generator attribution and lineage. No third-party source is present in this dataset. Train, validation and test contain 702, 234 and 234 records, grouped by family. The test split contains the `Embedded` and `Streaming` families only.
 
 The frozen ranking artifact checksum and manifest binding both verified. IDF uses train role documents; hybrid weights were selected on validation and held fixed for test. No parameters were changed after test scoring. The 20 held-out profiles have 30 same-family judged roles each (600 judgments). Grades are deterministic skill-overlap counts, so the input and target are not independent. This is a split integrity pass, not an independent evaluation-data pass.
 

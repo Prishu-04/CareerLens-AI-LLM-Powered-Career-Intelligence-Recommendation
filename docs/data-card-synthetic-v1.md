@@ -2,7 +2,7 @@
 
 ## Summary
 
-Generated, fictional CareerLens fixtures for local development and reproducible pipeline checks. The dataset contains 1,404 records across ten role families and eight record kinds: 300 roles, 100 profiles, 500 reviews, 100 questions, 50 skills, 50 guides, 50 examples and 20 companies.
+The [manifest](../backend/data/synthetic-v1/manifest.json) and `records.jsonl` contain **1,170 fictional records** across ten families. The public seed accepts 300 roles, 500 reviews, 50 skills, 50 guides and 20 companies. The other 100 profiles, 100 questions and 50 examples remain offline. Ranking judgments are separate from these counts.
 
 ## Provenance and licensing
 
