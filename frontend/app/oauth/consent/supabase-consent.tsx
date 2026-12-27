@@ -10,6 +10,19 @@ type OAuthDetails = {
   redirect_url?: string;
 };
 
+let supabaseClientPromise: Promise<SupabaseClient | null> | null = null;
+function getSupabaseClient(): Promise<SupabaseClient | null> {
+  if (!supabaseClientPromise) {
+    supabaseClientPromise = fetch("/api/supabase-config", { cache: "no-store" })
+      .then(async (response) => {
+        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
+        if (!config.configured || !config.url || !config.publishableKey) return null;
+        return createClient(config.url, config.publishableKey);
+      });
+  }
+  return supabaseClientPromise;
+}
+
 export default function SupabaseConsent({ authorizationId }: { authorizationId: string }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [details, setDetails] = useState<OAuthDetails | null>(null);
@@ -37,14 +50,10 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId: 
   }, []);
 
   useEffect(() => {
-    void fetch("/api/supabase-config", { cache: "no-store" })
-      .then(async (response) => {
-        const config = await response.json() as { configured?: boolean; url?: string; publishableKey?: string };
-        if (!config.configured || !config.url || !config.publishableKey) {
-          setMessage("Supabase sign-in is not configured yet.");
-          return;
-        }
-        setClient(createClient(config.url, config.publishableKey));
+    void getSupabaseClient()
+      .then((supabase) => {
+        if (supabase) setClient(supabase);
+        else setMessage("Supabase sign-in is not configured yet.");
       })
       .catch(() => setMessage("Could not load the Supabase sign-in configuration."));
   }, []);
@@ -86,7 +95,11 @@ export default function SupabaseConsent({ authorizationId }: { authorizationId: 
     setMessage("");
     const { data, error } = await client.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: window.location.href, skipBrowserRedirect: true },
+      options: {
+        redirectTo: window.location.href,
+        skipBrowserRedirect: true,
+        ...(provider === "azure" ? { scopes: "email" } : {}),
+      },
     });
     setBusy(false);
     if (error) setMessage(error.message);

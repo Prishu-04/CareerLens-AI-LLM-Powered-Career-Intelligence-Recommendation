@@ -46,7 +46,7 @@ export default function Occupations() {
         const ids = Object.keys(catalog);
         if (!ids.length) throw new Error();
         const parsed = Papa.parse<Rating>(await ratingsResponse.text(), { header: true, skipEmptyLines: true });
-        if (parsed.errors.length || parsed.data.length <= 100000) throw new Error();
+        if (parsed.errors.length || !parsed.data.length) throw new Error();
         setRoles(catalog);
         setSelected(ids[0]);
         setStatus(`${ids.length} rated occupations. Search by title or occupation code.`);

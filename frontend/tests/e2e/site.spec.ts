@@ -39,13 +39,37 @@ test("licensed occupation catalog exposes bounded public evidence", async ({ pag
       "15-1253.00": { title: "Software QA Analysts", description: "Test software.", skills: [["Testing", 4.2]], matches: ["15-1252.00"] },
     }),
   }));
+  await page.route("**/occupations-data/ratings.csv", route => route.fulfill({
+    status: 200,
+    contentType: "text/csv",
+    body: "soc,element_id,domain,element,importance,date,source,split\n15-1253.00,2.B.1.a,essential_skills,Active Listening,4.2,08/2023,Analyst,test\n",
+  }));
   await page.goto("/occupations");
   await expect(page.getByRole("heading", { name: "Explore occupations" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("2 rated occupations");
+  await expect(page.getByRole("status").filter({ hasText: "rated occupations" })).toContainText("2 rated occupations");
   await page.getByLabel("Find an occupation").fill("software qa");
   await expect(page.getByRole("heading", { name: "Software QA Analysts" })).toBeVisible();
   await expect(page.getByRole("link", { name: /O\*NET® 31.1 Database/ })).toHaveAttribute("href", /onetcenter\.org/);
   await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", /creativecommons\.org/);
+  await page.getByLabel("Search records").fill("Active Listening");
+  await expect(page.getByRole("cell", { name: "Software QA Analysts" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "4.20 / 5" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download full CSV" })).toHaveAttribute("href", "/occupations-data/ratings.csv");
+});
+
+test("Supabase consent page offers Google, Microsoft and GitHub and constructs provider redirect", async ({ page }) => {
+  await page.route("**/api/supabase-config", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ configured: true, url: "https://supabase-test.example", publishableKey: "test-publishable-key" }),
+  }));
+  await page.route("https://supabase-test.example/auth/v1/authorize**", route => route.fulfill({ status: 200, contentType: "text/plain", body: "Provider redirect constructed." }));
+  await page.goto("/oauth/consent?authorization_id=e2e-auth-id");
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Microsoft" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(/supabase-test\.example\/auth\/v1\/authorize\?.*provider=google/);
 });
 
 test("keyboard access, responsive navigation and screenshots at requested widths", async ({ page }) => {
