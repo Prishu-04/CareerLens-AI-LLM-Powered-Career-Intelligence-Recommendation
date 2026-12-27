@@ -1,12 +1,12 @@
 # CareerLens AI architecture lock (Phase 0)
 
-**Status:** [Phase 4 ranking and skill gaps](phase-04.md) use the [Phase 3 private profile](phase-03.md) and [Phase 2 infrastructure](phase-02.md). The module map below describes target product behavior.
+**Status:** Product phases 0–10 are implemented with the remaining evaluation limitations recorded in [Phase 10 evidence](phase-reports/phase-10.md). Phase 11 local container/IaC readiness is next; hosted staging is gated. The module map below describes target product behavior.
 
 ## Repository audit and constraints
 
-Audit date: 2026-12-24. Current branch `main` is clean at `49f947f` (`Refactor code structure for improved readability and maintainability`). Tracked files are `.gitignore` and `CareerLens_AI_README.md`. `CareerLens_AI_PHASE_BY_PHASE_PROMPTS.md` exists on disk but is ignored by the sole `.gitignore` rule and is not tracked. No source code, tests, docs/ADRs, phase reports, dependency manifests or lockfiles exist. No repository `AGENTS.md` was found; workspace instructions supplied by the environment remain applicable. Remote `origin` exists; Phase 0 did not contact it or push.
+The initial audit date was 2026-12-24. This page records the architecture baseline and should not be used as a current repository inventory; current phase state and environment observations are recorded in `docs/phase-reports/`.
 
-Available: Git 2.56.1, Python 3.14.7 (`py` launcher reports 3.14.4), Node 24.21.0/npm 11.19.0, Docker CLI 29.9.3/Compose 5.7.1. `uv`, pnpm and Terraform are not installed. Docker CLI cannot reach the Docker Desktop Linux engine, so containers, Compose services and database checks cannot currently run. These are environment observations, not project test results.
+The Phase 11 environment check on 2026-12-27 found Docker CLI 29.9.3 with a working Linux engine and local CareerLens API, worker and web images. Terraform is not installed. A non-elevated Chocolatey install attempt failed because the package manager requires access to its protected system directory; no global installation or repository change resulted. No AWS credentials, region, domain, budget approval or hosted environment have been established.
 
 ## Locked architecture
 
@@ -75,7 +75,7 @@ Every API handler is an inbound adapter only; ownership is derived from authenti
 
 Local target: developer tools -> Compose web/API/worker/PostgreSQL+pgvector/Redis and optional MLflow; private local object volume; deterministic synthetic fixtures and mocked providers by default. Migrations are an explicit one-shot operation. PostgreSQL owns structured records and durable job state. Redis and vector/full-text indexes are supporting/derived only. API and worker use the same backend image/revision.
 
-Hosted target (not authorized or provisioned): public HTTPS ALB -> web task -> private API/worker tasks -> private RDS PostgreSQL+pgvector and S3; optional cache only if justified; OIDC/Cognito and external LLM via backend adapters; secrets through AWS Secrets Manager/IAM; logs/metrics through CloudWatch. Build immutable images, verify staging, apply compatible migration after backup/approval, and verify public smoke before claiming deployment. A public URL is a release claim only after live verification. Cost varies materially with database, ALB, networking/NAT, storage, logs, identity and LLM usage; no free-tier assumption.
+Hosted target (not authorized or provisioned): public HTTPS ALB -> web task -> private API/worker tasks -> private RDS PostgreSQL+pgvector and S3; optional cache only if justified; OIDC/Cognito and external LLM via backend adapters; secrets through AWS Secrets Manager/IAM; logs/metrics through CloudWatch. Build immutable images, verify staging, apply compatible migration after backup/approval, and verify public smoke before claiming deployment. The Phase 10 image report has 16 unresolved high findings; staging is blocked until each receives remediation or evidence-based disposition. A public URL is a release claim only after live verification. Cost varies materially with database, ALB, networking/NAT, storage, logs, identity and LLM usage; no free-tier assumption.
 
 Alternatives recorded: Poetry/pip-tools vs `uv` (uv 0.14.0 pinned in Phase 1); pnpm vs npm (npm lockfile); local identity vs OIDC (local only for explicitly enabled dev/test, OIDC for hosted); local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
 
