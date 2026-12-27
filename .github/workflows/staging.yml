@@ -90,7 +90,7 @@ jobs:
         env:
           APPROVAL: ${{ vars.STAGING_APPROVAL }}
           OPERATION: ${{ inputs.operation }}
-        run: test "$APPROVAL" = "$GITHUB_SHA-$OPERATION-$GITHUB_RUN_ID"
+        run: test "$APPROVAL" = "$GITHUB_SHA-$OPERATION-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - uses: actions/download-artifact@v4
         if: inputs.operation == 'publish'
         with:

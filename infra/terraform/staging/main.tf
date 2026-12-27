@@ -10,7 +10,10 @@ terraform {
   }
 }
 variable "region" { type = string }
-provider "aws" { region = var.region }
+provider "aws" {
+  region              = var.region
+  allowed_account_ids = [split(":", var.settings.github_oidc_arn)[4]]
+}
 variable "settings" {
   type = object({
     github_repository    = string
@@ -40,7 +43,7 @@ variable "settings" {
   validation {
     condition = (
       alltrue([for arn in concat([var.settings.session_secret_arn, var.settings.database_secret_arn, var.settings.migration_secret_arn], var.settings.cache_secret_arn == null ? [] : [var.settings.cache_secret_arn]) : can(regex("^arn:aws:secretsmanager:${var.region}:[0-9]{12}:secret:[a-zA-Z0-9/_+=.@-]+$", arn))]) &&
-      length(distinct([var.settings.session_secret_arn, var.settings.database_secret_arn, var.settings.migration_secret_arn])) == 3 &&
+      length(distinct(compact([var.settings.session_secret_arn, var.settings.database_secret_arn, var.settings.migration_secret_arn, var.settings.cache_secret_arn]))) == (var.settings.cache_secret_arn == null ? 3 : 4) &&
       can(regex("^[a-z0-9.-]+[.][a-z]+$", var.settings.hostname)) &&
       can(regex("^arn:aws:acm:${var.region}:[0-9]{12}:certificate/[a-f0-9-]+$", var.settings.certificate_arn))
     )

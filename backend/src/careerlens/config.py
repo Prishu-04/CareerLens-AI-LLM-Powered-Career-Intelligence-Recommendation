@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     def reject_unsafe_production_settings(self) -> Settings:
         if self.staging_database_host:
             target = urlsplit(self.database_url)
+            cache = urlsplit(self.redis_url)
             if (
                 self.app_env != "production"
                 or target.hostname != self.staging_database_host
@@ -54,8 +55,16 @@ class Settings(BaseSettings):
                 or not target.password
                 or parse_qs(target.query, keep_blank_values=True)
                 != {"sslmode": ["verify-full"], "sslrootcert": ["/app/rds.pem"]}
-                or not self.redis_url.startswith("rediss://")
+                or cache.scheme != "rediss"
+                or not cache.hostname
+                or cache.query
+                or cache.fragment
                 or self.chat_provider != "disabled"
+                or self.daily_llm_budget
+                or self.user_daily_llm_budget
+                or self.chat_openai_key.get_secret_value()
+                or self.essay_openai_key.get_secret_value()
+                or self.extraction_key.get_secret_value()
                 or self.essay_provider_approved
                 or self.extraction_url
             ):

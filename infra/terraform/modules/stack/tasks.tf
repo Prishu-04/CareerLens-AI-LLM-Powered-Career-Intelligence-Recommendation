@@ -107,6 +107,9 @@ output "release" {
   value = {
     alb               = aws_lb.web.dns_name
     database          = aws_db_instance.db.address
+    database_id       = aws_db_instance.db.resource_id
+    postgres_version  = var.cfg.postgres_version
+    origin            = "https://${var.cfg.hostname}"
     tasks             = { for k, v in aws_ecs_task_definition.task : k => v.arn }
     migration_network = { awsvpcConfiguration = { subnets = local.private_ids, securityGroups = [aws_security_group.sg["migration"].id], assignPublicIp = "DISABLED" } }
     cache_group       = aws_security_group.sg["cache"].id

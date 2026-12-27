@@ -22,6 +22,8 @@ def test_staging_binds_database_tls_and_runtime():
         cookie_secure=True,
         redis_url="rediss://cache.internal:6379",
         chat_provider="disabled",
+        daily_llm_budget=0,
+        user_daily_llm_budget=0,
         session_secret="x" * 40,
     )
     Settings(_env_file=None, **config)
@@ -30,6 +32,10 @@ def test_staging_binds_database_tls_and_runtime():
         {"app_env": "test"},
         {"staging_database_host": "other.internal"},
         {"redis_url": "redis://cache"},
+        {"redis_url": "rediss://cache?ssl_cert_reqs=none"},
+        {"daily_llm_budget": 1},
+        {"user_daily_llm_budget": 1},
+        {"chat_openai_key": "fixture"},
     ):
         with pytest.raises(ValueError, match="Unsafe staging"):
             Settings(_env_file=None, **(config | override))

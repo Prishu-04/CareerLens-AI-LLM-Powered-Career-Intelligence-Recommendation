@@ -49,6 +49,11 @@ run "reject_tags" {
   variables { settings = merge(var.settings, { images = { web = "latest", backend = "latest" } }) }
   expect_failures = [var.settings]
 }
+run "reject_reused_migration_secret" {
+  command = plan
+  variables { settings = merge(var.settings, { cache_secret_arn = var.settings.migration_secret_arn }) }
+  expect_failures = [var.settings]
+}
 run "existing_cache" {
   command = plan
   variables { settings = merge(var.settings, { cache_secret_arn = "arn:aws:secretsmanager:us-east-1:000000000000:secret:cache" }) }

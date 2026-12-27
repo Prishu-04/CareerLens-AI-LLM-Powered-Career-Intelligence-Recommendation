@@ -20,10 +20,26 @@ if [[ $1 == publish ]]; then
   exit 0
 fi
 [[ $1 == rollout && $ORIGIN =~ ^https://[a-z0-9.-]+$ && -n $SNAPSHOT ]]
+[[ $ORIGIN == "$(jq -er '.origin' <<< "$RELEASE")" ]]
+instance=$(aws rds describe-db-instances --db-instance-identifier "$cluster" --output json)
+jq -e --argjson release "$RELEASE" '
+  .DBInstances[0] |
+  .DBInstanceStatus == "available" and .Engine == "postgres" and
+  .EngineVersion == $release.postgres_version and (.EngineVersion | startswith("16.")) and
+  .Endpoint.Address == $release.database and .DbiResourceId == $release.database_id and
+  .PubliclyAccessible == false and .StorageEncrypted and
+  .DeletionProtection and .BackupRetentionPeriod >= 7
+' <<< "$instance" >/dev/null
 snapshot=$(aws rds describe-db-snapshots --db-snapshot-identifier "$SNAPSHOT" --output json)
-jq -e --arg db "$cluster" '.DBSnapshots[0] | .DBInstanceIdentifier==$db and .Status=="available" and .Encrypted and .SnapshotType=="manual"' <<< "$snapshot" >/dev/null
-created=$(jq -r '.DBSnapshots[0].SnapshotCreateTime' <<< "$snapshot")
-(( $(date +%s) - $(date -d "$created" +%s) < 86400 ))
+jq -e --arg db "$cluster" --argjson release "$RELEASE" '
+  .DBSnapshots[0] | .DBInstanceIdentifier == $db and .DbiResourceId == $release.database_id and
+  .EngineVersion == $release.postgres_version and .Status == "available" and
+  .Encrypted and .SnapshotType == "manual" and .SourceDBSnapshotIdentifier == null
+' <<< "$snapshot" >/dev/null
+created=$(jq -er '.DBSnapshots[0].SnapshotCreateTime | strings | select(length > 0)' <<< "$snapshot")
+now=$(date +%s)
+timestamp=$(date -d "$created" +%s)
+(( timestamp <= now && now - timestamp < 86400 ))
 declare -A tasks
 for service in migration api worker web; do
   image=backend

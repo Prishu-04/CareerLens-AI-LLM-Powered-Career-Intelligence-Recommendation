@@ -16,13 +16,19 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def smoke(base):
-    def check(path, status=200, body=None):
-        request = Request(base + path, data=body, headers={"Content-Type": "application/json"})
+    def check(path, status=200, body=None, method=None):
+        headers = {"Content-Type": "application/json", "Origin": "https://untrusted.invalid"}
+        if method == "OPTIONS":
+            headers.update({"Access-Control-Request-Method": "POST",
+                            "Access-Control-Request-Headers": "x-csrf-token"})
+        request = Request(base + path, data=body, headers=headers, method=method)
         try:
             response = build_opener(NoRedirect).open(request, timeout=20)
         except HTTPError as error:
             response = error
         with response:
+            if "Access-Control-Allow-Origin" in response.headers:
+                raise RuntimeError(f"Unexpected cross-origin grant on {path}")
             if response.status != status:
                 raise RuntimeError(f"{path} returned {response.status}")
             print(path, status)
@@ -32,6 +38,8 @@ def smoke(base):
     check("/demo")
     check("/api/health/ready")
     check("/api/v1/me", 401)
+    check("/api/v1/auth/logout", 204, method="OPTIONS")
+    check("/api/v1/auth/logout", 401, body=b"{}")
     if json.loads(check("/api/v1/demo/dashboard")).get("synthetic") is not True:
         raise RuntimeError("Missing synthetic disclosure")
     result = json.loads(check("/api/v1/demo/recommendations", body=b'{"synthetic":true,"limit":3}'))

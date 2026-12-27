@@ -21,6 +21,7 @@ resource "aws_iam_role_policy" "rollout" {
   role  = aws_iam_role.github["rollout"].id
   policy = jsonencode({ Version = "2012-10-17", Statement = [
     { Effect = "Allow", Action = "ecr:DescribeImages", Resource = [for r in aws_ecr_repository.image : r.arn] },
+    { Effect = "Allow", Action = ["rds:DescribeDBInstances"], Resource = aws_db_instance.db.arn },
     { Effect = "Allow", Action = ["rds:DescribeDBSnapshots", "ecs:DescribeTaskDefinition"], Resource = "*" },
     { Effect = "Allow", Action = "ecs:RunTask", Resource = aws_ecs_task_definition.task["migration"].arn, Condition = { ArnEquals = { "ecs:cluster" = aws_ecs_cluster.this.arn } } },
     { Effect = "Allow", Action = "ecs:DescribeTasks", Resource = "${replace(aws_ecs_cluster.this.arn, ":cluster/", ":task/")}/*" },
