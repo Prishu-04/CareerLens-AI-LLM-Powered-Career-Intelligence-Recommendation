@@ -16,16 +16,19 @@ make setup
 Copy `.env.example` to `.env` once (`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in a fresh POSIX checkout). Keep `.env` private. For the optional single-student demo on loopback set `LOCAL_DEV_IDENTITY_ENABLED=true`, `APP_ORIGIN=http://localhost:3000` and `SESSION_SECRET` to a fresh value from `python -c "import secrets; print(secrets.token_hex(32))"`. Leave provider credentials empty and `CHAT_PROVIDER=mock`. Default sign-in is disabled. Never expose development identity to a network.
 
 ```sh
-make up
+docker compose up -d --wait postgres redis
+docker compose build api
 make migrate
 make seed
 make train
 make ingest
 make evaluate
+make up
+docker compose up -d --wait
 make smoke
 ```
 
-`up` starts services in the background. Readiness requires the migration. `train` fetches and verifies pinned MiniLM files if missing, regenerates the synthetic ranking artifact and indexes active roles. Run it before `ingest` on a fresh machine because both need the encoder. If downloads are restricted, supply the approved `model.onnx` and `tokenizer.json` under `backend/artifacts/minilm/` matching the [pinned hashes](backend/src/careerlens/adapters/outbound/minilm.py). `evaluate` replays frozen test scoring. Do not tune against its results.
+Start the database first. On an empty volume the web service waits for API readiness, which requires migration `009_workspace`. `train` fetches and verifies pinned MiniLM files if missing, regenerates the synthetic ranking artifact and indexes active roles. Run it before `ingest` on a fresh machine because both need the encoder. If downloads are restricted, supply the approved `model.onnx` and `tokenizer.json` under `backend/artifacts/minilm/` matching the [pinned hashes](backend/src/careerlens/adapters/outbound/minilm.py). `evaluate` replays frozen test scoring. Do not tune against its results.
 
 Open [the guest demo](http://localhost:3000/demo) or [local API documentation](http://127.0.0.1:8000/docs). Use `make logs` to troubleshoot, `make benchmark` for local HTTP measurements and `make down` to stop the stack while preserving volumes. `python scripts/phase11_smoke.py` runs a separate production-mode exercise on port 13111 and removes its disposable stack.
 
