@@ -339,6 +339,71 @@ test("company comparison aligns filters and preserves unavailable dimensions", a
   expect(comparisonRequest?.searchParams.get("start")).toBe("2025-01-01");
 });
 
+test("entry sheet saves the selected backend role and reviews asynchronous rubric evidence", async ({ page }) => {
+  const essayId = "11111111-1111-4111-8111-111111111111";
+  const jobId = "22222222-2222-4222-8222-222222222222";
+  let savedDraft: unknown;
+  let analysisBody: unknown;
+  const feedback = { job_id: jobId, draft_version: 1, model_version: "baseline-test-v1", prompt_version: "rubric-test-v1", mode: "baseline", rubric: { clarity: { score: 4, rationale: "The source describes the task clearly.", evidence: { start: 0, end: 21, quote: "I built a small service" }, suggestion: "Add a concrete detail that is already true." } } };
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/me")) return route.fulfill({ json: { id: "admin-test", role: "admin", login: "admin", csrf: "test-csrf" } });
+    if (path.endsWith("/features")) return route.fulfill({ json: { chat: "mock", login: "configured", private_essays: "enabled", synthetic_import: "admin_only", uploads: "enabled" } });
+    if (path.endsWith("/essays") && request.method() === "GET") return route.fulfill({ json: [] });
+    if (path.endsWith("/essays") && request.method() === "POST") { savedDraft = request.postDataJSON(); return route.fulfill({ status: 201, json: { id: essayId, version: 1, body: "I built a small service that helped teammates.", role_id: "essay-role", stale_role: false, feedback: [] } }); }
+    if (path.endsWith("/roles")) return route.fulfill({ json: [{ role_id: "essay-role", title: "Evidence Developer", family: "Engineering", company_id: null, constraints: {}, description: "Build services.", skills: [], source_id: "essay-source", source_uri: "https://example.org/essay-role", source_version: "v1", synthetic: true }] });
+    if (path.endsWith(`/essays/${essayId}/analyze`)) { analysisBody = request.postDataJSON(); return route.fulfill({ status: 202, json: { id: jobId, kind: "essay_analysis", owner_id: "admin-test", state: "queued", attempts: 0, failure: null } }); }
+    if (path.endsWith(`/jobs/${jobId}`)) return route.fulfill({ json: { id: jobId, kind: "essay_analysis", owner_id: "admin-test", state: "succeeded", attempts: 1, failure: null } });
+    if (path.endsWith(`/essays/${essayId}`) && request.method() === "GET") return route.fulfill({ json: { id: essayId, version: 1, body: "I built a small service that helped teammates.", role_id: "essay-role", stale_role: false, feedback: [feedback] } });
+    return route.fulfill({ status: 404, json: { code: "not_found", message: "Not found", details: {}, request_id: "test" } });
+  });
+  await page.goto("/entry-sheet");
+  await page.getByLabel("Application response").fill("I built a small service that helped teammates.");
+  await page.getByLabel("Target role (optional)").selectOption("essay-role");
+  await page.getByLabel("I consent to processing this text for the selected analysis mode.").check();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft created.")).toBeVisible();
+  expect(savedDraft).toEqual({ body: "I built a small service that helped teammates.", role_id: "essay-role" });
+  await page.getByRole("button", { name: "Analyze draft" }).click();
+  await expect(page.getByRole("heading", { name: "clarity" })).toBeVisible();
+  await expect(page.getByText(/Analysis job .*: succeeded/)).toBeVisible();
+  await expect(page.getByText("Exact source excerpt")).toBeVisible();
+  await expect(page.locator("blockquote.quote").filter({ hasText: "I built a small service" })).toBeVisible();
+  await expect(page.getByText("analyzed draft version 1")).toBeVisible();
+  expect(analysisBody).toEqual({ version: 1, mode: "baseline", consent: true });
+});
+
+test("copilot loads session history and shows validated citation details and abstention", async ({ page }) => {
+  const firstSession = "33333333-3333-4333-8333-333333333333";
+  const secondSession = "44444444-4444-4444-8444-444444444444";
+  let asked: unknown;
+  const citation = { chunk_id: "55555555-5555-4555-8555-555555555555", document_id: "source-document-1", effective_date: "2025-03-01", start: 12, end: 32, quote: "A returned source excerpt.", synthetic: true, title: "Platform guide", version: "source-v2" };
+  const answer = { answer: null, citations: [citation], model: "backend-model-v1", reason: "insufficient_evidence", status: "abstained" };
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/me")) return route.fulfill({ json: { id: "admin-test", role: "admin", login: "admin", csrf: "test-csrf" } });
+    if (path.endsWith("/chat/sessions") && request.method() === "GET") return route.fulfill({ json: [firstSession, secondSession] });
+    if (path.endsWith(`/chat/sessions/${firstSession}/messages`)) return route.fulfill({ json: [{ id: "turn-old", question: "What is the first source?", result: { ...answer, answer: "The first session history answer.", status: "answered" } }] });
+    if (path.endsWith(`/chat/sessions/${secondSession}/messages`) && request.method() === "GET") return route.fulfill({ json: [{ id: "turn-history", question: "What can this evidence support?", result: answer }] });
+    if (path.endsWith(`/chat/sessions/${secondSession}/messages`) && request.method() === "POST") { asked = request.postDataJSON(); return route.fulfill({ json: { id: "turn-new", question: "Can this guarantee a job?", result: answer } }); }
+    return route.fulfill({ status: 404, json: { code: "not_found", message: "Not found", details: {}, request_id: "test" } });
+  });
+  await page.goto("/copilot");
+  await expect(page.getByText("The first session history answer.")).toBeVisible();
+  await page.getByLabel("Active session").selectOption(secondSession);
+  await expect(page.getByText("What can this evidence support?")).toBeVisible();
+  await page.getByLabel("Your question").fill("Can this guarantee a job?");
+  await page.getByLabel("I consent to sending this question to a configured external provider if the backend uses one.").check();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(/available evidence/).last()).toBeVisible();
+  await page.getByText("Platform guide", { exact: false }).last().click();
+  await expect(page.getByText(/Document source-document-1.*evidence chunk 55555555.*characters 12-32/)).toBeVisible();
+  await expect(page.getByText("A returned source excerpt.")).toBeVisible();
+  expect(asked).toEqual({ question: "Can this guarantee a job?", consent: true });
+});
+
 test("admin sign-in provides username and password fields", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.getByLabel("Username")).toHaveValue("admin");
