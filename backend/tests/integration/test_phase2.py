@@ -1,7 +1,6 @@
 """Run only against a disposable, dedicated PostgreSQL database ending in _test."""
 
 import os
-from hashlib import sha256
 from uuid import uuid4
 
 import pytest

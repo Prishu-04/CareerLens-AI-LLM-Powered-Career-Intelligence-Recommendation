@@ -77,7 +77,7 @@ Local target: developer tools -> Compose web/API/worker/PostgreSQL+pgvector/Redi
 
 The [restricted staging design](deployment.md) routes HTTPS through an allowlisted ALB to web, then to a private API. The worker leases jobs from RDS. Redis is required, S3 is reserved and external providers are off. The licensed O*NET browse page reads a static generated catalog from a read-only local web mount; it does not enter the synthetic DB or fit production recommendations. See [current security findings](security.md) before considering deployment.
 
-Alternatives recorded: Poetry/pip-tools vs `uv` (uv 0.14.0 pinned in Phase 1); pnpm vs npm (npm lockfile); local identity vs OIDC (local only for explicitly enabled dev/test, OIDC for hosted); local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
+Alternatives recorded: Poetry/pip-tools vs `uv` (uv 0.14.0 pinned in Phase 1); pnpm vs npm (npm lockfile); a single server-managed administrator vs external identity providers; local deterministic extract/rank providers vs external LLM (deterministic default, external adapter optional and consent-gated); hosted AWS vs local only (AWS is a target, not an authorization). Any material change requires an ADR before implementation.
 
 ## Initial data/evaluation and responsible-use contract
 

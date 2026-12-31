@@ -57,19 +57,11 @@ test("licensed occupation catalog exposes bounded public evidence", async ({ pag
   await expect(page.getByRole("link", { name: "Download full CSV" })).toHaveAttribute("href", "/occupations-data/ratings.csv");
 });
 
-test("Supabase consent page offers Google, Microsoft and GitHub and constructs provider redirect", async ({ page }) => {
-  await page.route("**/api/supabase-config", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ configured: true, url: "https://supabase-test.example", publishableKey: "test-publishable-key" }),
-  }));
-  await page.route("https://supabase-test.example/auth/v1/authorize**", route => route.fulfill({ status: 200, contentType: "text/plain", body: "Provider redirect constructed." }));
-  await page.goto("/oauth/consent?authorization_id=e2e-auth-id");
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continue with Microsoft" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect(page).toHaveURL(/supabase-test\.example\/auth\/v1\/authorize\?.*provider=google/);
+test("admin sign-in provides username and password fields", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page.getByLabel("Username")).toHaveValue("admin");
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Try the read-only demo" })).toBeVisible();
 });
 
 test("keyboard access, responsive navigation and screenshots at requested widths", async ({ page }) => {
@@ -106,20 +98,19 @@ test("provider failure is reported and can be retried by the user", async ({ pag
   await expect(page.locator(".error-card")).toContainText("temporarily unavailable");
 });
 
-test("sign-in reflects actual backend identity configuration", async ({ page }) => {
+test("sign-in displays the admin credential form", async ({ page }) => {
   await page.goto("/sign-in");
-  const configured = page.getByRole("link", { name: "Continue to sign in" });
-  if (await configured.count()) await expect(configured).toBeEnabled();
-  else await expect(page.getByText(/sign-in is not configured/i)).toBeVisible();
+  await expect(page.getByLabel("Username")).toHaveValue("admin");
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
 });
 
-test("signed-in student can save roles, rate relevance, write an entry sheet and use private chat", async ({ page }) => {
+test("signed-in admin can use the dashboard and private workspace", async ({ page }) => {
   await page.goto("/sign-in");
-  const signIn = page.getByRole("link", { name: "Continue to sign in" });
-  await expect(signIn).toBeVisible();
-  await signIn.click();
-  await expect(page).toHaveURL(/\/dashboard$/,{timeout:10_000});
-  await expect(page.getByRole("heading", { name: "Your workspace" })).toBeVisible();
+  await page.getByLabel("Username").fill("admin");
+  await page.getByLabel("Password").fill("admin");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin$/,{timeout:10_000});
+  await expect(page.getByRole("heading", { name: "Administrator dashboard" })).toBeVisible();
 
   await page.goto("/profile");
   await page.getByLabel("Add an interest or role family").fill(`Frontend engineering ${Date.now()}`);
@@ -165,5 +156,5 @@ test("signed-in student can save roles, rate relevance, write an entry sheet and
   await expect(page.getByText(/answered|abstained|unavailable/i).last()).toBeVisible({ timeout: 15_000 });
 
   await page.goto("/admin/jobs");
-  await expect(page.locator(".error-card")).toContainText(/not signed in|not yours|not available|forbidden|admin/i);
+  await expect(page.getByRole("heading", { name: "Job monitor" })).toBeVisible();
 });
