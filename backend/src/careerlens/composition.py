@@ -1,19 +1,20 @@
 """Composition root for application and infrastructure dependencies."""
 
+from hmac import compare_digest
+
 import httpx
 from fastapi import FastAPI, Header, HTTPException
-from hmac import compare_digest
 from sqlalchemy import text
 
 from careerlens.adapters.inbound.api.v1.access import routes
 from careerlens.adapters.inbound.api.v1.health import router as health_router
 from careerlens.adapters.outbound.copilot import SqlCopilot
 from careerlens.adapters.outbound.database import Database, engine_for
-from careerlens.adapters.outbound.essays import SqlDrafts, run_essay
 from careerlens.adapters.outbound.essay_llm import OpenAIReviewer
+from careerlens.adapters.outbound.essays import SqlDrafts, run_essay
 from careerlens.adapters.outbound.extraction_job import run_extraction
-from careerlens.adapters.outbound.llm import StructuredSelector
 from careerlens.adapters.outbound.identity import OIDC, LocalIdentity
+from careerlens.adapters.outbound.llm import StructuredSelector
 from careerlens.adapters.outbound.readiness import InfrastructureReadinessAdapter
 from careerlens.adapters.outbound.recommendations import SqlRecommendations
 from careerlens.adapters.outbound.storage import LocalObjects, RedisPublicCache, VercelBlobObjects

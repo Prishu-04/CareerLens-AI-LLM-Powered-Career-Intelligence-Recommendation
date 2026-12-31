@@ -89,7 +89,9 @@ class Settings(BaseSettings):
             if not self.cookie_secure:
                 raise ValueError("Production requires secure cookies")
             if self.vercel and len(self.cron_secret.get_secret_value()) < 32:
-                raise ValueError("Vercel production requires a cron secret of at least 32 characters")
+                raise ValueError(
+                    "Vercel production requires a cron secret of at least 32 characters"
+                )
             if self.log_level.upper() not in {"INFO", "WARNING", "ERROR", "CRITICAL"}:
                 raise ValueError("Unsafe production log level")
             if self.chat_provider == "openai" and not (
