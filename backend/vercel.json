@@ -1,17 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "python -c \"from careerlens.adapters.outbound.minilm import ROOT, verify; verify(ROOT, fetch=True)\"",
+  "buildCommand": "PYTHONPATH=src python -c \"from careerlens.adapters.outbound.minilm import ROOT, verify; verify(ROOT, fetch=True)\"",
   "functions": {
-    "src/careerlens/vercel_app.py": {
+    "index.py": {
       "maxDuration": 300,
-      "memory": 4096,
-      "includeFiles": "{artifacts/minilm/**,ranking/ranker.json}"
+      "includeFiles": "{artifacts/minilm/**,ranking/ranker.json,src/**}"
     }
   },
   "crons": [
     {
       "path": "/internal/worker-tick",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     }
+  ],
+  "regions": [
+    "bom1"
   ]
 }
