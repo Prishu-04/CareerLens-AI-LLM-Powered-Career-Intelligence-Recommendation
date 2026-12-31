@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 const links = [["Explore", "/occupations"], ["Roles", "/roles"], ["Companies", "/companies"], ["Methodology", "/methodology"]] as const;
-export function SiteHeader() {
+export function SiteHeader({ theme, onToggleTheme }: { theme: "light" | "dark"; onToggleTheme: () => void }) {
   const [open, setOpen] = useState(false);
   const firstLink = useRef<HTMLAnchorElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -15,7 +15,7 @@ export function SiteHeader() {
       {links.map(([label, href], index) => <Link key={href} ref={index === 0 ? firstLink : undefined} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
       <Link href="/dashboard" onClick={() => setOpen(false)}>Workspace</Link>
     </nav>
-    <div className="header-actions"><Link className="button button-small button-primary" href="/sign-in">Sign in</Link><button ref={toggle} className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-navigation" onKeyDown={(event) => { if (event.key === "Escape") setMenu(false); }} onClick={() => setMenu(!open)} aria-label={open ? "Close navigation" : "Open navigation"}><span/><span/><span/></button></div>
+     <div className="header-actions"><button className="theme-toggle" type="button" onClick={onToggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`} title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}><span aria-hidden="true">{theme === "light" ? "◐" : "☼"}</span><span className="theme-toggle-label">{theme === "light" ? "Dark" : "Light"}</span></button><Link className="button button-small button-primary" href="/sign-in">Sign in</Link><button ref={toggle} className="menu-toggle" type="button" aria-expanded={open} aria-controls="main-navigation" onKeyDown={(event) => { if (event.key === "Escape") setMenu(false); }} onClick={() => setMenu(!open)} aria-label={open ? "Close navigation" : "Open navigation"}><span/><span/><span/></button></div>
   </header>;
 }
 

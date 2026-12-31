@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "./site-header";
+import { AppShell } from "./app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><div className="site-frame"><SiteHeader/>{children}<SiteFooter/></div></body></html>;
+  return <html lang="en" data-theme="light" data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Skip to content</a><div className="site-frame"><AppShell>{children}</AppShell></div></body></html>;
 }
