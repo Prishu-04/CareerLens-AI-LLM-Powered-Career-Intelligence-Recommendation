@@ -2,7 +2,7 @@
 
 CareerLens helps students explore fictional roles, review evidence from a résumé, compare skill requirements and investigate company reviews. It is an independent research prototype. Scores express relative relevance. They do not predict hiring outcomes. There is no affiliation with ONE CAREER.
 
-**Local demo available · Hosted release blocked.** No verified public URL. See the [audit and reviewer handoff](docs/phase-reports/phase-13.md), [demo walkthrough](docs/demo.md), [deployment diagrams and runbook](docs/deployment.md) and [original design goals](SPECIFICATION.md).
+**Local demo available · Vercel migration prepared; hosted release unverified.** No verified public URL. Follow the [Vercel deployment guide](VERCEL_DEPLOYMENT.md) for the two-project setup and remaining release checks. See the [audit and reviewer handoff](docs/phase-reports/phase-13.md), [demo walkthrough](docs/demo.md), [local deployment runbook](docs/deployment.md) and [original design goals](SPECIFICATION.md).
 
 ## Run locally
 
@@ -56,6 +56,8 @@ npm run build --prefix frontend
 | `/methodology`, `/privacy` | Limitations, consent and retention disclosures | [UI implementation](frontend/app/workspace.tsx) |
 
 ## Runtime
+
+The hosted target uses separate Vercel projects for `frontend/` and `backend/`, Neon PostgreSQL with pgvector, Upstash Redis, and private Vercel Blob. Vercel Cron invokes the existing leased job handlers. See the [hosted architecture and setup](VERCEL_DEPLOYMENT.md).
 
 ```mermaid
 flowchart LR
