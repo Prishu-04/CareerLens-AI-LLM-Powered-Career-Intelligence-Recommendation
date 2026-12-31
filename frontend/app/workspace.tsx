@@ -14,6 +14,11 @@ type Me = Schema["SessionView"]; type Draft = Schema["SavedDraft"]; type Turn = 
 type Job = Schema["Job"];
 type OccupationPreview = { code: string; title: string; skills: [string, number][] };
 const protectedRoutes = new Set(["/dashboard", "/profile", "/recommendations", "/skill-gap", "/entry-sheet", "/saved", "/settings", "/admin", "/admin/corpus", "/admin/jobs"]);
+
+function safeReturnTo(value: string | null): string {
+  const allowed = new Set(["/dashboard", "/profile", "/recommendations", "/skill-gap", "/entry-sheet", "/copilot", "/saved", "/settings", "/admin", "/admin/corpus", "/admin/jobs"]);
+  return value && allowed.has(value) ? value : "/admin";
+}
 const labels: Record<string, string> = { dashboard: "Your workspace", profile: "Profile and evidence", roles: "Roles", recommendations: "Role recommendations", "skill-gap": "Skill comparison", companies: "Companies", compare: "Company comparison", "entry-sheet": "Application writing", copilot: "Career copilot", saved: "Saved roles", settings: "Settings and privacy", methodology: "How CareerLens works", privacy: "Privacy and data", admin: "Administrator dashboard", "admin/corpus": "Corpus workspace", "admin/jobs": "Job monitor", "sign-in": "Sign in" };
 function record(value: unknown): Record<string, unknown> { return typeof value === "object" && value !== null ? value as Record<string, unknown> : {}; }
 function text(value: unknown, fallback = ""): string { return typeof value === "string" ? value : fallback; }
@@ -85,7 +90,7 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
   const headingDetail = isDemo ? "A read-only tour using fictional profiles, roles and company evidence." : undefined;
 
   if (path === "/") return <Home />;
-  if (route === "sign-in") return <SignIn />;
+  if (route === "sign-in") return <SignIn returnTo={safeReturnTo(new URLSearchParams(searchParamsKey).get("returnTo"))} />;
   if (route === "methodology") return <Methodology />;
   if (route === "privacy") return <Privacy />;
   const currentData = record(data);
@@ -143,9 +148,9 @@ function Home() {
   </main>;
 }
 
-function SignIn() {
+function SignIn({ returnTo }: { returnTo: string }) {
   const router = useRouter(); const [username, setUsername] = useState("admin"); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
-  const submit = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setBusy(true); setError(""); try { await api("/auth/login", { method: "POST", body: { username, password } }); router.replace("/admin"); } catch (e) { setError(e instanceof ApiFailure && e.status === 401 ? "Username or password is incorrect." : errorText(e)); } finally { setBusy(false); } };
+  const submit = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setBusy(true); setError(""); try { await api("/auth/login", { method: "POST", body: { username, password } }); router.replace(returnTo); } catch (e) { setError(e instanceof ApiFailure && e.status === 401 ? "Username or password is incorrect." : errorText(e)); } finally { setBusy(false); } };
   return <main id="main" className="page-wrap"><Heading title="Admin sign in" detail="Sign in with your CareerLens administrator account."/><div className="grid grid-two"><section className="card"><form onSubmit={(event) => void submit(event)}><div className="field"><label htmlFor="admin-username">Username</label><input id="admin-username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)}/></div><div className="field section"><label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)}/></div>{error && <p role="alert" className="notice notice-error">{error}</p>}<button className="button button-primary section" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></form></section><section className="card"><p className="eyebrow">Guest exploration</p><h2>Try the read-only demo</h2><p>Explore synthetic roles, skill comparisons, company reviews and a fictional writing example.</p><Link className="button" href="/demo">Open demo</Link></section></div></main>;
 }
 
