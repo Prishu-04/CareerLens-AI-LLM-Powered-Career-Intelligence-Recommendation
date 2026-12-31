@@ -182,9 +182,7 @@ def student_routes(
                 else "unavailable"
             )
         return dict(
-            login="configured"
-            if settings.oidc_issuer or settings.local_dev_identity_enabled
-            else "disabled",
+            login="configured",
             private_essays="enabled" if local else "disabled",
             uploads="enabled" if local else "disabled",
             synthetic_import="admin_only" if local else "disabled",

@@ -9,7 +9,7 @@ The repository now has Vercel project configuration and serverless adapters. A h
 - Vercel Pro or Enterprise for the worker’s once-per-minute schedule. Vercel Hobby permits one run per day, which is too slow for the existing asynchronous résumé and essay jobs.
 - The backend and frontend projects need Vercel’s 20 MiB request body beta enabled and 4 GB function memory. The current 5 MB résumé upload plus multipart framing exceeds the default 4.5 MB limit. Vercel documents these settings under [Function limits](https://vercel.com/docs/functions/limitations).
 - The Vercel backend build downloads the hash-pinned MiniLM ONNX and tokenizer files from their fixed Hugging Face revision, verifies both SHA-256 values, and includes them plus `ranking/ranker.json` in the Python Function package. The standard Python Function bundle limit is 500 MB uncompressed; confirm the built package stays below it.
-- The full package, upload flow, cron execution, external providers, OAuth redirects, and deletion/retention behavior still need a deployed smoke check with real project credentials.
+- The full package, upload flow, cron execution, external providers, admin login, and deletion/retention behavior still need a deployed smoke check with real project configuration.
 
 ## Services and cost checks
 
@@ -20,7 +20,6 @@ Use a separate Vercel project for each folder. Create services in your own accou
 | Vercel | Python 3.14 Functions, scheduled functions, private Blob | [Python runtime](https://vercel.com/docs/functions/runtimes/python), [Cron pricing and limits](https://vercel.com/docs/cron-jobs/usage-and-pricing), [Blob pricing and limits](https://vercel.com/docs/vercel-blob/limits-and-pricing) |
 | Neon | PostgreSQL with `pgvector`; pooled hostname for serverless connections | [Connection pooling](https://neon.tech/docs/connect/connection-pooling), [pgvector](https://neon.tech/docs/extensions/pgvector) |
 | Upstash | Redis TLS/TCP endpoint usable by `redis-py` | [Redis pricing](https://upstash.com/pricing/redis), [Redis connection details](https://upstash.com/docs/redis/howto/connectwithredispysdk) |
-| Supabase Auth | Existing OIDC OAuth Server and confidential client | [OAuth Server](https://supabase.com/docs/guides/auth/oauth-server) |
 | OpenAI | Optional, consent-gated chat and essay analysis | [API pricing](https://openai.com/api/pricing/) |
 
 The `vercel-blob` Python SDK is pinned in `backend/pyproject.toml` and `backend/uv.lock`. The Blob store’s usage is billed by Vercel; adding the SDK does not create a store. Connect a **private** Blob store to the backend project so Vercel can provide its scoped credentials. Do not use public Blob access for résumés or essays.
@@ -46,21 +45,15 @@ The backend configuration is in [`backend/vercel.json`](backend/vercel.json), wi
 ## 3. Create the frontend Vercel project
 
 1. Import the same repository as a second project and set its root directory to `frontend/`.
-2. Let Vercel detect Next.js. Add `CAREERLENS_API_INTERNAL_URL` with the backend project’s HTTPS origin, plus `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the template.
+2. Let Vercel detect Next.js. Add `CAREERLENS_API_INTERNAL_URL` with the backend project’s HTTPS origin.
 3. Set up the Vercel upload body beta and function memory for this project too. The frontend API proxy receives the multipart résumé before forwarding it.
 4. Deploy and assign the final frontend domain. Then update backend `APP_ORIGIN` to this exact origin and redeploy the backend.
 
 The browser only talks to the frontend’s same-origin proxy. Keep the backend URL in the non-public `CAREERLENS_API_INTERNAL_URL` variable; do not prefix it with `NEXT_PUBLIC_`.
 
-## 4. Configure hosted sign-in
+## 4. Configure admin login
 
-Use the existing Supabase project and a separate confidential OAuth client for this deployment. Set its exact callback URI to:
-
-```text
-https://YOUR-FRONTEND-DOMAIN/api/v1/auth/callback
-```
-
-Set the Supabase Site URL to the frontend origin and allow the hosted consent callback at `/oauth/consent**`. Set backend `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET`; set frontend `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Keep the OAuth client secret only in the backend project. Provider-specific Google, Microsoft, and GitHub credentials remain configured in Supabase.
+Set backend `ADMIN_USERNAME` and `ADMIN_PASSWORD` (defaults are `admin` / `admin`) and set `ADMIN_PASSKEY` to the private passkey used to authorize password changes. Keep the passkey and password in Vercel’s encrypted backend environment variables. Do not add them to frontend variables or source control. Credentials are initialized in PostgreSQL on the first login and password updates persist there. Deploy the backend with migration `010_admin_auth` applied before using login. The frontend posts credentials through its same-origin API proxy and receives an HTTP-only session cookie.
 
 ## 5. Initialize the database and model data
 
@@ -92,7 +85,7 @@ Run ingestion only if the corpus needs to be published or rebuilt. Do not run sc
 1. Confirm `https://YOUR-BACKEND-DOMAIN/health/ready` reports database and cache readiness.
 2. Confirm `https://YOUR-FRONTEND-DOMAIN/api/v1/health/ready` reaches the same backend.
 3. Check Vercel Cron logs for `/internal/worker-tick`; an unauthorized manual request should return 401, while the scheduled request should return a JSON worker result.
-4. Exercise guest routes, sign-in, role recommendations, résumé upload and deletion, essay job flow, chat with providers disabled, and account deletion with synthetic data.
+4. Exercise guest routes, admin sign-in and rejection of invalid credentials, passkey-gated password change, logout, admin dashboard, résumé upload and deletion, essay job flow, chat with providers disabled, and account deletion with synthetic data.
 5. Confirm Blob objects are private, owner-scoped, and deleted by retention/account deletion. Confirm no résumé or essay is written to a local path.
 6. Review Vercel function package size, duration, memory use, Neon connection counts, Upstash usage, Blob usage, and current plan billing.
 

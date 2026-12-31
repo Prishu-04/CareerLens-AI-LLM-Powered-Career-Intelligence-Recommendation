@@ -39,10 +39,11 @@ class SessionRepository:
 
     def issue(self, issuer: str, subject: str, digest: str, csrf: str) -> Actor:
         row = self.db.execute(
-            text("""INSERT INTO users(issuer,subject) VALUES(:iss,:sub)
-            ON CONFLICT (issuer,subject) DO UPDATE SET subject=excluded.subject
+            text("""INSERT INTO users(issuer,subject,role) VALUES(:iss,:sub,:role)
+            ON CONFLICT (issuer,subject) DO UPDATE SET subject=excluded.subject,
+              role=CASE WHEN excluded.issuer='careerlens:password' THEN 'admin' ELSE users.role END
             WHERE users.active RETURNING id,role"""),
-            dict(iss=issuer, sub=subject),
+            dict(iss=issuer, sub=subject, role="admin" if issuer == "careerlens:password" else "student"),
         ).first()
         if not row:
             raise InvalidIdentity

@@ -4,7 +4,6 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, Security
-from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -16,7 +15,7 @@ from careerlens.application.ports.essay import Drafts
 from careerlens.application.ports.ranking import Recommendations
 from careerlens.application.ports.resume import Workspace
 from careerlens.config import Settings
-from careerlens.domain.core import Actor, Job, LoginFlow, ReplayConflict, Role
+from careerlens.domain.core import Actor, Job, ReplayConflict, Role
 
 from ..schemas.health import ErrorEnvelope
 from .companies import company_routes
@@ -39,6 +38,18 @@ class Probe(BaseModel):
     sequence: int = Field(ge=0, le=1000000)
 
 
+class PasswordLogin(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class PasswordChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    passkey: str = Field(min_length=10, max_length=256)
+    password: str = Field(min_length=12, max_length=128)
+
+
 def digest(value: str) -> str:
     return sha256(value.encode()).hexdigest()
 
@@ -46,7 +57,7 @@ def digest(value: str) -> str:
 def routes(
     settings: Settings,
     tx: Transactions,
-    identity: Identity | None,
+    identity: Identity,
     workspace: Workspace,
     recommendations: Recommendations,
     essays: Drafts,
@@ -58,13 +69,12 @@ def routes(
         responses={n: {"model": ErrorEnvelope} for n in (401, 403, 404, 409, 413, 422, 429, 503)},
     )
     session = "__Host-session" if settings.cookie_secure else "session"
-    flow_cookie = "__Host-login" if settings.cookie_secure else "login"
 
     def current(
         request: Request,
         token: Annotated[str | None, Security(APIKeyCookie(name=session, auto_error=False))],
     ) -> tuple[Actor, str]:
-        if not token or identity is None:
+        if not token:
             raise HTTPException(401)
         with tx() as uow:
             result = uow.sessions.resolve(digest(token), identity.issuer)
@@ -85,47 +95,18 @@ def routes(
             raise HTTPException(403)
         return auth[0]
 
-    @router.get("/auth/login", response_class=RedirectResponse, status_code=303)
-    def login() -> RedirectResponse:
-        if identity is None:
-            raise HTTPException(503, "login_disabled")
-        flow = LoginFlow(token_urlsafe(), token_urlsafe(), token_urlsafe(48))
-        token = token_urlsafe()
-        try:
-            url = identity.authorize(flow)
-        except Exception:
-            raise HTTPException(503) from None
-        with tx() as uow:
-            uow.sessions.start(digest(token), flow)
-        response = RedirectResponse(url, 303)
-        response.set_cookie(
-            flow_cookie,
-            token,
-            max_age=300,
-            secure=settings.cookie_secure,
-            httponly=True,
-            samesite="lax",
-        )
-        return response
-
-    @router.get("/auth/callback", response_class=RedirectResponse, status_code=303)
-    def callback(request: Request, code: str, state: str) -> RedirectResponse:
-        if not identity or not code:
+    @router.post("/auth/login")
+    def login(body: PasswordLogin, request: Request, response: Response) -> dict[str, bool]:
+        if request.headers.get("origin") != settings.app_origin:
+            raise HTTPException(403)
+        if body.username != settings.admin_username:
             raise HTTPException(401)
-        with tx() as uow:
-            flow = uow.sessions.consume(digest(request.cookies.get(flow_cookie, "")), state)
-        if not flow:
+        must_change_password = identity.authenticate(body.username, body.password)
+        if must_change_password is None:
             raise HTTPException(401)
-        try:
-            subject = identity.exchange(code, flow)
-        except Exception:
-            raise HTTPException(401) from None
         token = token_urlsafe()
         with tx() as uow:
-            uow.sessions.revoke(digest(request.cookies.get(session, "")))
-            uow.sessions.issue(identity.issuer, subject, digest(token), token_urlsafe())
-        response = RedirectResponse("/api/v1/me", 303)
-        response.delete_cookie(flow_cookie, secure=settings.cookie_secure)
+            uow.sessions.issue(identity.issuer, body.username, digest(token), token_urlsafe())
         response.set_cookie(
             session,
             token,
@@ -134,7 +115,22 @@ def routes(
             httponly=True,
             samesite="lax",
         )
-        return response
+        return {"must_change_password": must_change_password}
+
+    @router.post("/auth/password", status_code=204)
+    def change_password(
+        body: PasswordChange,
+        request: Request,
+        response: Response,
+        actor: Annotated[Actor, Depends(mutation)],
+    ) -> None:
+        if actor.role != Role.ADMIN:
+            raise HTTPException(403)
+        if not identity.change_password(body.passkey, body.password):
+            raise HTTPException(403)
+        with tx() as uow:
+            uow.sessions.revoke(digest(request.cookies[session]))
+        response.delete_cookie(session, secure=settings.cookie_secure)
 
     @router.get("/me")
     def me(auth: Auth) -> SessionView:

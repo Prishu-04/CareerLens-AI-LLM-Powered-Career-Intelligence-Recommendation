@@ -13,7 +13,7 @@ from careerlens.adapters.outbound.database import Database, engine_for
 from careerlens.adapters.outbound.essay_llm import OpenAIReviewer
 from careerlens.adapters.outbound.essays import SqlDrafts, run_essay
 from careerlens.adapters.outbound.extraction_job import run_extraction
-from careerlens.adapters.outbound.identity import OIDC, LocalIdentity
+from careerlens.adapters.outbound.admin_auth import AdminPasswordAuth
 from careerlens.adapters.outbound.llm import StructuredSelector
 from careerlens.adapters.outbound.readiness import InfrastructureReadinessAdapter
 from careerlens.adapters.outbound.recommendations import SqlRecommendations
@@ -46,11 +46,6 @@ def build_app(
     )
     if test_transport and resolved_settings.app_env != "test":
         raise ValueError("Test transport outside tests")
-    identity: Identity | None = None
-    if resolved_settings.local_dev_identity_enabled:
-        identity = LocalIdentity(resolved_settings)
-    elif resolved_settings.oidc_issuer:
-        identity = OIDC(resolved_settings, test_transport)
     app.state.objects = (
         VercelBlobObjects()
         if resolved_settings.vercel
@@ -58,6 +53,7 @@ def build_app(
     )
     app.state.cache = RedisPublicCache(resolved_settings.redis_url)
     app.state.database = Database(engine_for(resolved_settings.database_url))
+    identity: Identity = AdminPasswordAuth(app.state.database.engine, resolved_settings)
     workspace = SqlWorkspace(
         app.state.database.engine, app.state.objects, resolved_settings.retention_days
     )

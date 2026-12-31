@@ -20,12 +20,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "postgresql://careerlens:local-dev-only@127.0.0.1:5432/careerlens"
     redis_url: str = "redis://127.0.0.1:6379/0"
-    local_dev_identity_enabled: bool = False
     session_secret: SecretStr = Field(default=SecretStr(""))
     cookie_secure: bool = False
-    oidc_issuer: str = ""
-    oidc_client_id: str = ""
-    oidc_client_secret: SecretStr = SecretStr("")
+    admin_username: str = Field(default="admin", min_length=1, max_length=100)
+    admin_password: SecretStr = SecretStr("admin")
+    admin_passkey: SecretStr = SecretStr("")
     app_origin: str = "http://localhost:8000"
     object_root: str = "artifacts/private"
     cron_secret: SecretStr = SecretStr("")
@@ -72,8 +71,6 @@ class Settings(BaseSettings):
             ):
                 raise ValueError("Unsafe staging database, runtime or provider configuration")
         if self.app_env == "production":
-            if self.local_dev_identity_enabled:
-                raise ValueError("Local development identity is forbidden in production")
             db = urlsplit(self.database_url)
             if (
                 db.scheme != "postgresql"
@@ -92,6 +89,8 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Vercel production requires a cron secret of at least 32 characters"
                 )
+            if self.vercel and len(self.admin_passkey.get_secret_value()) < 10:
+                raise ValueError("Vercel production requires ADMIN_PASSKEY with at least 10 characters")
             if self.log_level.upper() not in {"INFO", "WARNING", "ERROR", "CRITICAL"}:
                 raise ValueError("Unsafe production log level")
             if self.chat_provider == "openai" and not (
@@ -114,22 +113,6 @@ class Settings(BaseSettings):
             raise ValueError("Expected an exact application origin")
         if self.app_env == "production" and origin.scheme != "https":
             raise ValueError("Hosted origin must use HTTPS")
-        if self.local_dev_identity_enabled and (
-            self.oidc_issuer or origin.hostname not in ("localhost", "127.0.0.1", "::1")
-        ):
-            raise ValueError("Local identity requires a loopback origin and no hosted issuer")
-        issuer = urlsplit(self.oidc_issuer)
-        if (
-            self.oidc_issuer or self.oidc_client_id or self.oidc_client_secret.get_secret_value()
-        ) and (
-            not self.oidc_client_id
-            or issuer.scheme != "https"
-            or not issuer.hostname
-            or issuer.username is not None
-            or issuer.query
-            or issuer.fragment
-        ):
-            raise ValueError("OIDC requires an HTTPS issuer and client ID")
         if self.extraction_url:
             endpoint = urlsplit(self.extraction_url)
             if (
