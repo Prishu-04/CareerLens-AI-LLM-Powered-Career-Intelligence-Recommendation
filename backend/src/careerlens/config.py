@@ -90,7 +90,9 @@ class Settings(BaseSettings):
                     "Vercel production requires a cron secret of at least 32 characters"
                 )
             if self.vercel and len(self.admin_passkey.get_secret_value()) < 10:
-                raise ValueError("Vercel production requires ADMIN_PASSKEY with at least 10 characters")
+                raise ValueError(
+                    "Vercel production requires ADMIN_PASSKEY with at least 10 characters"
+                )
             if self.log_level.upper() not in {"INFO", "WARNING", "ERROR", "CRITICAL"}:
                 raise ValueError("Unsafe production log level")
             if self.chat_provider == "openai" and not (

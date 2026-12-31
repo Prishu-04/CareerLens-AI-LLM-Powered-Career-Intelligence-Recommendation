@@ -72,7 +72,14 @@ def test_production_rejects_weak_defaults() -> None:
             session_secret="s" * 40,
         )
     with pytest.raises(ValueError, match="database configuration"):
-        Settings(_env_file=None, app_env="production", session_secret="s" * 40, cookie_secure=True)
+        Settings(
+            _env_file=None,
+            app_env="production",
+            database_url="postgresql://careerlens:local-dev-only@127.0.0.1:5432/careerlens",
+            session_secret="s" * 40,
+            cookie_secure=True,
+            app_origin="https://example.org",
+        )
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,7 @@
 """Run only against a disposable, dedicated PostgreSQL database ending in _test."""
 
 import os
+from dataclasses import replace
 from uuid import uuid4
 
 import pytest
@@ -140,9 +141,17 @@ def test_admin_password_login_and_passkey_change(engine):
         )
     )
     client = TestClient(app, base_url=origin)
-    bad = client.post(BASE + "/auth/login", headers={"origin": origin}, json={"username": username, "password": "wrong-password"})
+    bad = client.post(
+        BASE + "/auth/login",
+        headers={"origin": origin},
+        json={"username": username, "password": "wrong-password"},
+    )
     assert bad.status_code == 401
-    login = client.post(BASE + "/auth/login", headers={"origin": origin}, json={"username": username, "password": "initial-password"})
+    login = client.post(
+        BASE + "/auth/login",
+        headers={"origin": origin},
+        json={"username": username, "password": "initial-password"},
+    )
     assert login.status_code == 200 and "HttpOnly" in login.headers["set-cookie"]
     me = client.get(BASE + "/me").json()
     assert me["role"] == "admin"
@@ -158,7 +167,11 @@ def test_admin_password_login_and_passkey_change(engine):
         json={"passkey": "fixture-passkey-long", "password": "replacement-password"},
     )
     assert changed.status_code == 204 and client.get(BASE + "/me").status_code == 401
-    login = client.post(BASE + "/auth/login", headers={"origin": origin}, json={"username": username, "password": "replacement-password"})
+    login = client.post(
+        BASE + "/auth/login",
+        headers={"origin": origin},
+        json={"username": username, "password": "replacement-password"},
+    )
     assert login.status_code == 200
 
 

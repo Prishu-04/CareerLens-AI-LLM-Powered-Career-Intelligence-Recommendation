@@ -43,7 +43,11 @@ class SessionRepository:
             ON CONFLICT (issuer,subject) DO UPDATE SET subject=excluded.subject,
               role=CASE WHEN excluded.issuer='careerlens:password' THEN 'admin' ELSE users.role END
             WHERE users.active RETURNING id,role"""),
-            dict(iss=issuer, sub=subject, role="admin" if issuer == "careerlens:password" else "student"),
+            dict(
+                iss=issuer,
+                sub=subject,
+                role="admin" if issuer == "careerlens:password" else "student",
+            ),
         ).first()
         if not row:
             raise InvalidIdentity
