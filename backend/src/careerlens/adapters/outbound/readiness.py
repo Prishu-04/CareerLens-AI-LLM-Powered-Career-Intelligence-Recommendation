@@ -19,7 +19,7 @@ class InfrastructureReadinessAdapter:
             connection = await asyncpg.connect(self._database_url, timeout=self._timeout_seconds)
             return bool(
                 await connection.fetchval(
-                    "SELECT version_num='009_workspace' "
+                    "SELECT version_num='010_admin_auth' "
                     "AND to_regclass('provider_usage') IS NOT NULL "
                     "AND EXISTS(SELECT 1 FROM pg_extension WHERE extname='vector') "
                     "FROM alembic_version",
