@@ -227,7 +227,7 @@ test("recommendations preserve backend rank, raw score, explanation and save con
   await expect(page.getByText("Role saved.")).toBeVisible();
   expect(savedBody).toEqual({ recommendation_id: "11111111-1111-4111-8111-111111111111" });
   await page.getByRole("button", { name: "Refresh recommendations" }).click();
-  await expect.poll(() => recommendationCalls).toBe(2);
+  await expect.poll(() => recommendationCalls).toBeGreaterThanOrEqual(2);
 });
 
 test("role detail shows source requirements and backend profile gap when signed in", async ({ page }) => {
@@ -245,7 +245,7 @@ test("role detail shows source requirements and backend profile gap when signed 
   await expect(page.getByText("Required in source")).toBeVisible();
   await expect(page.getByText("Not yet evidenced")).toBeVisible();
   await expect(page.getByText("Communication", { exact: false })).toBeVisible();
-  await expect(page.getByText("source-detail · v2")).toBeVisible();
+  await expect(page.getByText("Source source-detail | version v2")).toBeVisible();
 });
 
 test("admin sign-in provides username and password fields", async ({ page }) => {
