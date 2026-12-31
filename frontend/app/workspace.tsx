@@ -41,7 +41,7 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
       }
       let result: unknown = null;
       if (path === "/demo/entry-sheet") result = await api<unknown>("/demo/essays", { signal });
-      else if (path === "/demo/skill-gap") { const roles = await api<Role[]>("/roles?limit=50", { signal }); const selected = loadParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/demo/skill-gap?role_id=${encodeURIComponent(selected)}&synthetic=true`, { signal }) : null }; }
+      else if (path === "/demo/skill-gap") { const response = await api<Role[] | null>("/roles?limit=50", { signal }); const roles = Array.isArray(response) ? response : []; const selected = loadParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/demo/skill-gap?role_id=${encodeURIComponent(selected)}&synthetic=true`, { signal }) : null }; }
       else if (path === "/demo") {
         const [metrics, profile, roles] = await Promise.all([
           api<Schema["DemoMetrics"]>("/demo/dashboard", { signal }), api<Profile>("/demo/profile?synthetic=true", { signal }), api<Ranking>("/demo/recommendations", { method: "POST", body: { synthetic: true, limit: 6 }, signal }),
@@ -56,12 +56,12 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
         } else result = [];
       }
       else if (loadRoute === "recommendations") result = await api<Ranking>("/recommendations", { method: "POST", body: { limit: 20 }, csrf: requestCsrf, signal });
-      else if (loadRoute === "skill-gap") { const roles = await api<Role[]>("/roles?limit=50", { signal }); const selected = loadParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/skill-gap?role_id=${encodeURIComponent(selected)}`, { signal }) : null }; }
+      else if (loadRoute === "skill-gap") { const response = await api<Role[] | null>("/roles?limit=50", { signal }); const roles = Array.isArray(response) ? response : []; const selected = loadParams.get("role_id") ?? roles[0]?.role_id; result = { roles, gap: selected ? await api<Schema["Gap"]>(`/skill-gap?role_id=${encodeURIComponent(selected)}`, { signal }) : null }; }
       else if (loadRoute === "companies") {
         if (loadId) { const filters = new URLSearchParams(searchParamsKey); result = await api<Insight>(`/companies/${encodeURIComponent(loadId)}/insights?${filters}`, { signal }); }
         else result = [];
       }
-      else if (loadRoute === "compare") { const ids = (loadParams.get("companies") ?? "").split(",").filter(Boolean).slice(0, 3); const companies = await api<Company[]>("/companies?limit=50", { signal }); const filters = new URLSearchParams(searchParamsKey); filters.delete("companies"); for (const companyId of ids) filters.append("company_ids", companyId); result = { companies, comparison: ids.length ? await api<Schema["Comparison"]>(`/compare?${filters}`, { signal }) : null, selected: ids }; }
+      else if (loadRoute === "compare") { const ids = (loadParams.get("companies") ?? "").split(",").filter(Boolean).slice(0, 3); const companies = await api<Company[]>("/companies?limit=50", { signal }); const filters = new URLSearchParams(searchParamsKey); filters.delete("companies"); for (const companyId of ids) filters.append("company_ids", companyId); result = { companies, comparison: ids.length ? await api<Schema["Comparison"]>(`/compare?${filters}`, { signal }) : null, selected: ids, filters: { source: loadParams.get("source") ?? "", start: loadParams.get("start") ?? "", end: loadParams.get("end") ?? "" } }; }
       else if (loadRoute === "entry-sheet") {
         if (loadProtected) { const capabilities = await api<Schema["Features"]>("/features", { signal }); result = capabilities.private_essays === "enabled" ? await api<unknown>("/essays?limit=20", { signal }) : { features: capabilities }; }
         else result = await api<unknown>("/demo/essays", { signal });
@@ -241,9 +241,10 @@ function CompareView({ data }: { data: Record<string, unknown> }) {
   const companies = list<Company>(data.companies);
   const selected = list<string>(data.selected);
   const comparison = data.comparison as Schema["Comparison"] | null;
-  const source = comparison?.filters.source === "all synthetic sources" ? "" : comparison?.filters.source ?? "";
-  const start = comparison?.filters.start ?? "";
-  const end = comparison?.filters.end ?? "";
+  const routeFilters = record(data.filters);
+  const source = comparison?.filters.source === "all synthetic sources" ? "" : comparison?.filters.source ?? text(routeFilters.source);
+  const start = comparison?.filters.start ?? text(routeFilters.start);
+  const end = comparison?.filters.end ?? text(routeFilters.end);
   const updateRoute = (ids: string[], filters: { source?: string; start?: string; end?: string } = {}) => {
     const query = new URLSearchParams();
     if (ids.length) query.set("companies", ids.join(","));
