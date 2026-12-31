@@ -405,6 +405,50 @@ test("copilot loads session history and shows validated citation details and abs
   expect(asked).toEqual({ question: "Can this guarantee a job?", consent: true });
 });
 
+test("sign in accepts only an allowlisted local return path", async ({ page }) => {
+  let sameOrigin = "";
+  await page.route("**/api/v1/auth/login", (route) => route.fulfill({ json: { must_change_password: false } }));
+  await page.route("**/api/v1/me", (route) => route.fulfill({ json: { id: "admin-test", role: "admin", csrf: "test-csrf" } }));
+  await page.route("**/api/v1/profile", (route) => route.fulfill({ json: { version: 1, preferences: {}, reports: {}, confirmed_skills: [], unreported: "unknown", synthetic: false } }));
+  await page.route("**/api/v1/features", (route) => route.fulfill({ json: { chat: "mock", login: "configured", private_essays: "enabled", synthetic_import: "admin_only", uploads: "enabled" } }));
+  await page.goto("/sign-in?returnTo=%2Fprofile");
+  await page.getByLabel("Password").fill("correct-test-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole("heading", { name: "Profile and evidence" })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain("session");
+
+  await page.goto("/sign-in?returnTo=%2F%2Fevil.example");
+  sameOrigin = new URL(page.url()).origin;
+  await page.getByLabel("Password").fill("correct-test-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  expect(new URL(page.url()).origin).toBe(sameOrigin);
+});
+
+test("admin corpus changes require explicit confirmation before API mutation", async ({ page }) => {
+  let imports = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/me")) return route.fulfill({ json: { id: "admin-test", role: "admin", csrf: "test-csrf" } });
+    if (path.endsWith("/admin/corpus/import") && request.method() === "POST") { imports += 1; return route.fulfill({ status: 202, json: { id: "job-import", kind: "import", owner_id: "admin-test", state: "queued", attempts: 0, failure: null } }); }
+    if (path.endsWith("/admin/corpus")) return route.fulfill({ json: { sources: 1, items: [] } });
+    if (path.endsWith("/admin/corpus/events")) return route.fulfill({ json: [] });
+    if (path.endsWith("/admin/models")) return route.fulfill({ json: { corpus: "published", worker: "recent_heartbeat" } });
+    return route.fulfill({ status: 404, json: { code: "not_found", message: "Not found", details: {}, request_id: "test" } });
+  });
+  await page.goto("/admin/corpus");
+  await expect(page.getByRole("heading", { name: "Approved synthetic corpus" })).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await page.getByRole("button", { name: "Import synthetic-v1" }).click();
+  expect(imports).toBe(0);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Import synthetic-v1" }).click();
+  await expect(page.getByText("Synthetic import job queued.")).toBeVisible();
+  expect(imports).toBe(1);
+});
+
 test("admin sign-in provides username and password fields", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.getByLabel("Username")).toHaveValue("admin");
