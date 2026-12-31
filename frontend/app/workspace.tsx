@@ -63,7 +63,7 @@ export function WorkspacePage({ forcedPath }: { forcedPath?: string }) {
       }
       else if (loadRoute === "compare") { const ids = (loadParams.get("companies") ?? "").split(",").filter(Boolean).slice(0, 3); const companies = await api<Company[]>("/companies?limit=50", { signal }); const filters = new URLSearchParams(searchParamsKey); filters.delete("companies"); for (const companyId of ids) filters.append("company_ids", companyId); result = { companies, comparison: ids.length ? await api<Schema["Comparison"]>(`/compare?${filters}`, { signal }) : null, selected: ids, filters: { source: loadParams.get("source") ?? "", start: loadParams.get("start") ?? "", end: loadParams.get("end") ?? "" } }; }
       else if (loadRoute === "entry-sheet") {
-        if (loadProtected) { const capabilities = await api<Schema["Features"]>("/features", { signal }); if (capabilities.private_essays === "enabled") { const [drafts, roles] = await Promise.all([api<unknown>("/essays?limit=20", { signal }), api<Role[]>("/roles?limit=50", { signal })]); result = { drafts, roles, features: capabilities }; } else result = { drafts: [], roles: [], features: capabilities }; }
+        if (loadProtected) { const capabilities = await api<Schema["Features"] | null>("/features", { signal }); if (capabilities?.private_essays === "enabled") { const [drafts, roles] = await Promise.all([api<unknown>("/essays?limit=20", { signal }), api<Role[]>("/roles?limit=50", { signal })]); result = { drafts, roles, features: capabilities }; } else result = { drafts: [], roles: [], features: capabilities }; }
         else result = await api<unknown>("/demo/essays", { signal });
       }
       else if (loadRoute === "copilot") { try { const who = await api<Me>("/me", { signal }); setMe(who); setCsrf(who.csrf); result = await api<string[]>("/chat/sessions?limit=20", { signal }); } catch (authError) { if (authError instanceof ApiFailure && authError.status === 401) result = []; else throw authError; } }
@@ -301,7 +301,7 @@ function EntrySheet({ data, csrf, me, busy, consent, setConsent, runAction }: { 
   const demo = !me;
   const saved = record(data);
   const features = record(saved.features);
-  const unavailable = !demo && features.private_essays === "disabled";
+  const unavailable = !demo && features.private_essays !== "enabled";
   const drafts = list<Record<string, unknown>>(saved.drafts);
   const roles = list<Role>(saved.roles);
   const [body, setBody] = useState(demo ? text(saved.body) : "");
@@ -353,7 +353,7 @@ function EntrySheet({ data, csrf, me, busy, consent, setConsent, runAction }: { 
   const active = job?.state === "queued" || job?.state === "running";
   return <>
     {demo && <Notice><strong>Fictional example.</strong> This sample draft and its baseline rubric are generated educational examples, not an assessment of you.</Notice>}
-    {unavailable && <Notice tone="warning"><strong>Private essays are disabled by this API environment.</strong> No draft can be saved here.</Notice>}
+    {unavailable && <Notice tone="warning"><strong>{features.private_essays === "disabled" ? "Private essays are disabled by this API environment." : "Essay capability status is unavailable."}</strong> No draft can be saved here.</Notice>}
     <div className="grid grid-two section">
       <section className="card"><p className="eyebrow">Draft editor</p><h2>{demo ? "Example application response" : "Your private draft"}</h2>
         {!demo && !unavailable && drafts.length > 0 && <div className="field section"><label htmlFor="draft-select">Open an existing draft</label><select id="draft-select" value={essay?.id ?? ""} onChange={(event) => void openDraft(event.target.value)}><option value="">New draft</option>{drafts.map((draft) => <option key={String(draft.id)} value={String(draft.id)}>Draft {String(draft.id).slice(0, 8)} ? version {String(draft.version)}</option>)}</select></div>}

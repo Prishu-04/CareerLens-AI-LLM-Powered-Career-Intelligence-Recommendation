@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("public landing preserves O*NET data and links to the synthetic demo", async ({ page }) => {
+  await page.route("**/api/v1/demo/chat", route => route.fulfill({ json: { answer: null, citations: [], model: "mock-test-v1", reason: "insufficient_evidence", status: "abstained" } }));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /make career decisions with clearer evidence/i })).toBeVisible();
