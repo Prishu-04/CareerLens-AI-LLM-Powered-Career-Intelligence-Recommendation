@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-const links = [["Explore", "/demo"], ["Roles", "/roles"], ["Companies", "/companies"], ["Methodology", "/methodology"]] as const;
+const links = [["Explore", "/occupations"], ["Roles", "/roles"], ["Companies", "/companies"], ["Methodology", "/methodology"]] as const;
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const firstLink = useRef<HTMLAnchorElement>(null);
