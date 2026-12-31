@@ -35,7 +35,7 @@
 | Full `npm run e2e` | 22 passed, 1 failed. The only failure is the existing signed-in admin test using rejected hard-coded `admin`/`admin` credentials. |
 | `npm run build` | PASS; production build and its TypeScript pass completed. |
 | `npm run lint` | PASS with one existing warning in `workspace.tsx` about internal navigation via `window.location.assign()`. |
-| `npm run typecheck` | One parallel run raced against `next build` while `.next/types` was being regenerated. The build's own TypeScript pass succeeded; rerun standalone before final verification. |
+| `npm run typecheck` | PASS when rerun standalone after the parallel build completed. |
 
 ## Limitations
 
