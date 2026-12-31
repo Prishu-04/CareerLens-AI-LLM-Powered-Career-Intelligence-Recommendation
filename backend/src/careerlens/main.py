@@ -132,9 +132,7 @@ def create_app(
         return error_response(
             request,
             exc.status_code,
-            "login_disabled"
-            if exc.detail == "login_disabled"
-            else codes.get(exc.status_code, "http_error"),
+            codes.get(exc.status_code, "http_error"),
             "The request could not be completed.",
         )
 
