@@ -14,7 +14,6 @@ x-backend: &backend
     SESSION_SECRET: ${P11_SESSION:?set random hex}
     COOKIE_SECURE: 'true'
     APP_ORIGIN: https://staging.invalid
-    LOCAL_DEV_IDENTITY_ENABLED: 'false'
     DAILY_LLM_BUDGET: '0'
     USER_DAILY_LLM_BUDGET: '0'
     CHAT_PROVIDER: disabled

@@ -13,7 +13,7 @@ python -m pip install uv==0.14.0
 make setup
 ```
 
-Copy `.env.example` to `.env` once (`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in a fresh POSIX checkout). Keep `.env` private. For the optional single-student demo on loopback set `LOCAL_DEV_IDENTITY_ENABLED=true`, `APP_ORIGIN=http://localhost:3000` and `SESSION_SECRET` to a fresh value from `python -c "import secrets; print(secrets.token_hex(32))"`. Leave provider credentials empty and `CHAT_PROVIDER=mock`. Default sign-in is disabled. Never expose development identity to a network.
+Copy `.env.example` to `.env` once (`Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in a fresh POSIX checkout). Keep `.env` private. Local admin sign-in defaults to `admin` / `admin`; set a private `ADMIN_PASSKEY` of at least 10 characters to enable passkey-gated password changes. Leave provider credentials empty and `CHAT_PROVIDER=mock`.
 
 ```sh
 docker compose up -d --wait postgres redis
@@ -30,7 +30,7 @@ make smoke
 
 Start the database first. On an empty volume the web service waits for API readiness, which requires migration `009_workspace`. `train` fetches and verifies pinned MiniLM files if missing, regenerates the synthetic ranking artifact and indexes active roles. Run it before `ingest` on a fresh machine because both need the encoder. If downloads are restricted, supply the approved `model.onnx` and `tokenizer.json` under `backend/artifacts/minilm/` matching the [pinned hashes](backend/src/careerlens/adapters/outbound/minilm.py). `evaluate` replays frozen test scoring. Do not tune against its results.
 
-Open [the guest demo](http://localhost:3000/demo) or [local API documentation](http://127.0.0.1:8000/docs). To connect Supabase authorization, follow the [local Supabase Auth setup](docs/supabase-auth.md). Use `make logs` to troubleshoot, `make benchmark` for local HTTP measurements and `make down` to stop the stack while preserving volumes. `python scripts/phase11_smoke.py` runs a separate production-mode exercise on port 13111 and removes its disposable stack.
+Open [the guest demo](http://localhost:3000/demo), [admin sign in](http://localhost:3000/sign-in), or [local API documentation](http://127.0.0.1:8000/docs). The first API login initializes the durable admin credential in PostgreSQL. Use `make logs` to troubleshoot, `make benchmark` for local HTTP measurements and `make down` to stop the stack while preserving volumes. `python scripts/phase11_smoke.py` runs a separate production-mode exercise on port 13111 and removes its disposable stack.
 
 ```sh
 make lint
