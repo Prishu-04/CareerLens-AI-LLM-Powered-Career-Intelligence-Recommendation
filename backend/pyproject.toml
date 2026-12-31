@@ -62,4 +62,4 @@ ignore_missing_imports = true
 required-version = "==0.14.0"
 
 [tool.vercel]
-entrypoint = "careerlens.vercel_app:app"
+entrypoint = "index:app"
