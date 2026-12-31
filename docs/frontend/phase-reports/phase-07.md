@@ -24,9 +24,9 @@
 |---|---|
 | Focused Phase 7 E2E | PASS — safe and rejected return paths, no session token in local storage, corpus mutation blocked on dismissed confirmation and sent after acceptance. |
 | `npm run typecheck` | PASS. |
-| `npm run lint` | PASS with one existing warning for `window.location.assign()` in Settings sign-out. |
-| Full E2E | Pending final Phase 8 integration run. |
-| Production build | Pending final Phase 8 integration run. |
+| `npm run lint` | PASS with no warnings. |
+| Full `npm run e2e` | PASS — 27/27 browser tests. |
+| `npm run build` | PASS — production build and TypeScript completed. |
 
 ## Backend limits
 
