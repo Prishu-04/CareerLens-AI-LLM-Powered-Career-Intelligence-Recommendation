@@ -1,4 +1,4 @@
-"""Verified local CPU inference. Only the training CLI may fetch public weights."""
+"""Verified local CPU inference; training and deployment builds may fetch pinned weights."""
 
 import math
 from functools import lru_cache
