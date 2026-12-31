@@ -248,6 +248,97 @@ test("role detail shows source requirements and backend profile gap when signed 
   await expect(page.getByText("Source source-detail | version v2")).toBeVisible();
 });
 
+test("company discovery searches and paginates backend company records", async ({ page }) => {
+  const requests: URLSearchParams[] = [];
+  const company = (index: number) => ({ id: `company-${index}`, name: index ? `Company ${index}` : "Northstar Labs", domain: "northstar.example", synthetic: true, review_count: 4 });
+  await page.route("**/api/v1/companies?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    requests.push(params);
+    const rows = Number(params.get("offset")) >= 30 ? [] : params.has("q") ? [company(0)] : Array.from({ length: 30 }, (_, index) => company(index));
+    await route.fulfill({ json: rows });
+  });
+  await page.goto("/companies");
+  await expect(page.getByRole("heading", { name: "Northstar Labs" })).toBeVisible();
+  await expect(page.getByText("4 eligible reviews")).toBeVisible();
+  await page.getByLabel("Search companies").fill("Northstar");
+  await expect.poll(() => requests.at(-1)?.get("q")).toBe("Northstar");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(page.getByRole("button", { name: "Next 30" })).toBeEnabled();
+  await page.getByRole("button", { name: "Next 30" }).click();
+  await expect(page.getByRole("heading", { name: "No more companies on this page" })).toBeVisible();
+  expect(requests.at(-1)?.get("offset")).toBe("30");
+});
+
+test("company discovery reports API errors and retries", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/v1/companies?**", async (route) => {
+    if (fail) return route.fulfill({ status: 503, json: { code: "unavailable", message: "Company data unavailable", details: {}, request_id: "test" } });
+    return route.fulfill({ json: [{ id: "company-ok", name: "Recovered Company", domain: "example.org", synthetic: true, review_count: 2 }] });
+  });
+  await page.goto("/companies");
+  await expect(page.getByRole("alert")).toContainText("Company data unavailable");
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Recovered Company" })).toBeVisible();
+});
+
+test("skill gap separates confirmed, unknown and self-reported states with requirement priority", async ({ page }) => {
+  const role = { role_id: "gap-role", title: "Evidence Analyst", family: "Data", company_id: null, constraints: {}, description: "Analyze evidence.", skills: [{ id: "sql", name: "SQL", required: true, evidence: "Required by source", source_id: "gap-source" }, { id: "python", name: "Python", required: false, evidence: "Listed as preferred", source_id: "gap-source" }], source_id: "gap-source", source_uri: "https://example.org/gap-role", source_version: "v3", synthetic: false };
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/me")) return route.fulfill({ json: { id: "admin-test", role: "admin", login: "admin", csrf: "test-csrf" } });
+    if (path.endsWith("/roles")) return route.fulfill({ json: [role] });
+    if (path.endsWith("/skill-gap")) return route.fulfill({ json: { matched: ["SQL"], not_evidenced: ["Python"], role_id: "gap-role", self_reported_missing: ["Python"], self_reported_only: ["Communication"], source_ids: ["gap-source"] } });
+    return route.fulfill({ status: 404, json: { code: "not_found", message: "Not found", details: {}, request_id: "test" } });
+  });
+  await page.goto("/skill-gap");
+  await expect(page.getByText(/1 matched, 1 not yet evidenced, 1 explicitly self-reported as missing/)).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Required", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Preferred or listed", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Self-reported missing", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View source record" })).toHaveAttribute("href", "https://example.org/gap-role");
+});
+
+test("company detail shows low-sample limits and sends supported review filters", async ({ page }) => {
+  let requested: URL | undefined;
+  await page.route("**/api/v1/companies/sample-company/insights*", async (route) => {
+    requested = new URL(route.request().url());
+    return route.fulfill({ json: { company_id: "sample-company", synthetic: true, count: 2, distribution: { neutral: 2 }, themes: [], protocol: "review-analysis-v1", starts: "2025-01-01", ends: "2025-02-01", reviews: [{ id: "review-1", text: "A short synthetic excerpt.", date: "2025-01-01", source: "https://example.org/review", license: "CC BY", attribution: "Fixture", source_version: "v1" }], low_sample: true, source_scope: "sample-source" } });
+  });
+  await page.goto("/companies/sample-company");
+  await expect(page.getByText(/Sample size is too small to show inferred themes/)).toBeVisible();
+  await expect(page.getByText("2 shown of 2")).toBeVisible();
+  await page.getByLabel("From date").fill("2025-01-01");
+  await page.getByLabel("Through date").fill("2025-02-01");
+  await page.getByLabel("Source ID or URI").fill("sample-source");
+  await page.getByRole("button", { name: "Apply review filters" }).click();
+  await expect.poll(() => requested?.searchParams.get("source")).toBe("sample-source");
+  expect(requested?.searchParams.get("start")).toBe("2025-01-01");
+  expect(requested?.searchParams.get("end")).toBe("2025-02-01");
+});
+
+test("company comparison aligns filters and preserves unavailable dimensions", async ({ page }) => {
+  let comparisonRequest: URL | undefined;
+  await page.route("**/api/v1/companies?**", route => route.fulfill({ json: [
+    { id: "company-a", name: "Company A", domain: "a.example", synthetic: true, review_count: 12 },
+    { id: "company-b", name: "Company B", domain: "b.example", synthetic: true, review_count: 5 },
+  ] }));
+  await page.route("**/api/v1/compare?**", async (route) => {
+    comparisonRequest = new URL(route.request().url());
+    return route.fulfill({ json: { filters: { source: "shared-source", start: "2025-01-01", end: "2025-03-01" }, companies: [
+      { company_id: "company-a", synthetic: true, count: 12, distribution: { positive: 7, neutral: 5 }, themes: [{ name: "support", evidence: ["review-1"] }], protocol: "analysis-v1", starts: "2025-01-04", ends: "2025-02-24", reviews: [], low_sample: false, source_scope: "shared-source" },
+      { company_id: "company-b", synthetic: true, count: 5, distribution: { positive: 5 }, themes: [], protocol: "analysis-v1", starts: "2025-01-09", ends: "2025-02-02", reviews: [], low_sample: true, source_scope: "shared-source" },
+    ] } });
+  });
+  await page.goto("/compare?companies=company-a,company-b&source=shared-source&start=2025-01-01&end=2025-03-01");
+  await expect(page.getByRole("table", { name: "Aligned synthetic company review metrics" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Suppressed: low sample" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Unknown" }).first()).toBeVisible();
+  expect(comparisonRequest?.searchParams.getAll("company_ids")).toEqual(["company-a", "company-b"]);
+  expect(comparisonRequest?.searchParams.get("source")).toBe("shared-source");
+  expect(comparisonRequest?.searchParams.get("start")).toBe("2025-01-01");
+});
+
 test("admin sign-in provides username and password fields", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.getByLabel("Username")).toHaveValue("admin");
