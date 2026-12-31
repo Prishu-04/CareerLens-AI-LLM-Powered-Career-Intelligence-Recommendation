@@ -388,7 +388,7 @@ All endpoints use `/api/v1` unless noted. Generate TypeScript types from OpenAPI
 | Method / path | Purpose | Access |
 |---|---|---|
 | GET /health/live, /health/ready (unversioned) | Process liveness; essential dependency readiness | Infrastructure; no secret details |
-| GET /auth/login, GET /auth/callback, POST /auth/logout | Hosted OIDC authorization-code + PKCE flow; session lifecycle | Public/session |
+| POST /auth/login, POST /auth/password, POST /auth/logout | Single-admin password login, passkey-gated durable password updates, session lifecycle | Public/session |
 | GET /me, GET /profile, PUT /profile | Identity, profile read/edit, version conflict protection | Student |
 | DELETE /me | Request verified account/data deletion | Student, explicit confirmation |
 | POST /uploads, GET /uploads/{id}, DELETE /uploads/{id} | Private upload, parse status, deletion | Student |
@@ -632,7 +632,7 @@ Default proposed local endpoints: UI http://localhost:3000, API http://localhost
 | LLM_PROVIDER, LLM_MODEL, OPENAI_API_KEY | Adapter/model selection; backend/secret store only |
 | EMBEDDING_MODEL, EMBEDDING_DIM, EMBEDDING_VERSION | Pinned model/index compatibility |
 | RANKER_VERSION, CORPUS_VERSION, PROMPT_VERSION | Serving version selection |
-| OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET | Identity configuration (secret only server-side) |
+| ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PASSKEY | Admin identity; initial credentials and passkey are server-only, password changes persist in PostgreSQL |
 | SESSION_SECRET, SESSION_TTL_SECONDS | Secure session/CSRF settings |
 | OBJECT_STORE_BACKEND, S3_BUCKET, AWS_REGION | Local/private S3 storage; task-role credentials |
 | MAX_UPLOAD_BYTES, MAX_INPUT_CHARS, TOP_K | Request/retrieval limits |

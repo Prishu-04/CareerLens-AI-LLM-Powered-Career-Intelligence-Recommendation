@@ -34,7 +34,7 @@ Domain owns entities, value objects, invariants, policies and domain errors and 
 | Backend | FastAPI, Pydantic, SQLAlchemy Core, Alembic; generated OpenAPI types | Pinned in backend and frontend locks |
 | Data | PostgreSQL 16 with pgvector 0.8.0, Alembic migrations and required Redis readiness | Local integration tests exercise full text and vector(384) |
 | Document storage | LocalObjects on a private volume | S3 infrastructure only. Keep hosted uploads off pending a shared adapter and purge drill. |
-| Identity | OIDC authorization-code + PKCE, server-side secure cookie session; Cognito planned hosted provider; controlled local/test identity only | Validate issuer/audience/state/nonce/CSRF and prove dev identity cannot start in hosted mode |
+| Identity | Single administrator password with PostgreSQL-backed credential and server-side secure cookie session | Hash credentials, rate-limit failures, enforce origin and CSRF checks, and gate password changes with a server-only passkey |
 | LLM | OpenAI chat and essay adapters, structured extraction endpoint and deterministic local modes | Live use requires separate privacy, credential, retention and cost verification. |
 | Embeddings | Local 384-dimensional MiniLM ONNX encoder with pinned revision and file hashes | Verify redistribution rights. Reindex on version change. |
 | Ranking | Reproducible TF-IDF baseline first; semantic and hybrid candidate; learned ranker only with sufficient independent labels | Freeze grouped split and validate on development data; no claim of learned ranking absent evidence |
@@ -62,7 +62,7 @@ Feature packages belong under `backend/src/careerlens/application/use_cases/` an
 | UI route(s) | API route(s) | Use case/adapter responsibility | Required evidence |
 |---|---|---|---|
 | `/`, `/demo` | Public role/company reads; `POST /demo/recommendations` for explicit synthetic guest input; `POST /demo/chat` | Public landing and read-only synthetic demo; ephemeral preferences; rate-limited stateless synthetic-only chat | No persistent guest writes or access to private IDs; synthetic disclosure; guest limits; deterministic demo path |
-| `/sign-in`, protected layouts | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`, `GET /me` | OIDC PKCE initiation/callback, session, identity mapping and authorization context | Invalid state/nonce/issuer/audience/expiry, CSRF, secure cookie, hosted-mode dev identity rejection, protected request denial |
+| `/sign-in`, `/admin`, protected layouts | `POST /auth/login`, `POST /auth/password`, `POST /auth/logout`, `GET /me` | Admin password login, durable password updates, session and authorization context | Invalid credentials, lockout, passkey verification, CSRF, secure cookie, protected request denial |
 | `/saved` | `PUT/DELETE /saved-roles/{role_id}`, `POST /feedback` | Owner-scoped save and voluntary feedback | Idempotency, ownership, opt-in, feedback not automatically used for training |
 | `/settings`, `/privacy` | `DELETE /me`, `DELETE /uploads/{id}`, `DELETE /essays/{id}`, `DELETE /chat/sessions/{id}` | Consent, retention, deletion request and purge lifecycle | Access revocation and derived-object purge contract; retention/backups disclosed; no unsupported immediate-backup-erasure claim |
 | `/methodology` | Model/corpus metadata as supported by API | Explain actual data/model versions, measured evidence, limitations and synthetic status | Values match provenance/evaluation artifacts; targets clearly distinct from measurements |
