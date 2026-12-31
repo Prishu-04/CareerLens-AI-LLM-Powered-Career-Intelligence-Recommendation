@@ -399,8 +399,8 @@ test("copilot loads session history and shows validated citation details and abs
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/available evidence/).last()).toBeVisible();
   await page.getByText("Platform guide", { exact: false }).last().click();
-  await expect(page.getByText(/Document source-document-1.*evidence chunk 55555555.*characters 12-32/)).toBeVisible();
-  await expect(page.getByText("A returned source excerpt.")).toBeVisible();
+  await expect(page.getByText(/Document source-document-1.*evidence chunk 55555555.*characters 12-32/).last()).toBeVisible();
+  await expect(page.getByText("A returned source excerpt.").last()).toBeVisible();
   expect(asked).toEqual({ question: "Can this guarantee a job?", consent: true });
 });
 
