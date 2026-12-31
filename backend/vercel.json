@@ -4,14 +4,16 @@
   "functions": {
     "src/careerlens/vercel_app.py": {
       "maxDuration": 300,
-      "memory": 4096,
       "includeFiles": "{artifacts/minilm/**,ranking/ranker.json}"
     }
   },
   "crons": [
     {
       "path": "/internal/worker-tick",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     }
+  ],
+  "regions": [
+    "bom1"
   ]
 }
