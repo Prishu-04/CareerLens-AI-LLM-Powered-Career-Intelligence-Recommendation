@@ -8,7 +8,7 @@ The repository now has Vercel project configuration and serverless adapters. A h
 
 - Vercel Pro or Enterprise for the worker’s once-per-minute schedule. Vercel Hobby permits one run per day, which is too slow for the existing asynchronous résumé and essay jobs.
 - The backend and frontend projects need Vercel’s 20 MiB request body beta enabled and 4 GB function memory. The current 5 MB résumé upload plus multipart framing exceeds the default 4.5 MB limit. Vercel documents these settings under [Function limits](https://vercel.com/docs/functions/limitations).
-- The Vercel backend build downloads the hash-pinned MiniLM ONNX and tokenizer files from their fixed Hugging Face revision, verifies both SHA-256 values, and includes them plus `ranking/ranker.json` in the Python Function package. Confirm the final function package stays within Vercel’s size limit before launch.
+- The Vercel backend build downloads the hash-pinned MiniLM ONNX and tokenizer files from their fixed Hugging Face revision, verifies both SHA-256 values, and includes them plus `ranking/ranker.json` in the Python Function package. The standard Python Function bundle limit is 500 MB uncompressed; confirm the built package stays below it.
 - The full package, upload flow, cron execution, external providers, OAuth redirects, and deletion/retention behavior still need a deployed smoke check with real project credentials.
 
 ## Services and cost checks
@@ -41,7 +41,7 @@ The `vercel-blob` Python SDK is pinned in `backend/pyproject.toml` and `backend/
 6. Set the project’s function region close to Neon. Enable the 20 MiB request-body beta and 4 GB function memory as required above.
 7. Deploy once to create a preview, then record its URL. Do not point the frontend at a preview backend that uses production data.
 
-The backend configuration is in [`backend/vercel.json`](backend/vercel.json). Its build command downloads only the pinned model revision and verifies the existing hashes before packaging. `/api/v1/*`, readiness, and the private worker tick are routed through the FastAPI function. The cron endpoint checks `CRON_SECRET` with a constant-time comparison. The tick uses the existing database job leases and processes pending extraction and essay work, then runs retention cleanup.
+The backend configuration is in [`backend/vercel.json`](backend/vercel.json), with `careerlens.vercel_app:app` selected in `backend/pyproject.toml`. Its build command downloads only the pinned model revision and verifies the existing hashes before packaging. The FastAPI function handles `/api/v1/*`, readiness, and the private worker tick directly. The cron endpoint checks `CRON_SECRET` with a constant-time comparison. The tick uses the existing database job leases and processes pending extraction and essay work, then runs retention cleanup.
 
 ## 3. Create the frontend Vercel project
 
