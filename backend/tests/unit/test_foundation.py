@@ -38,8 +38,6 @@ def test_object_isolation(tmp_path):
 
 
 def test_identity_boundary_and_contract():
-    with pytest.raises(ValueError):
-        Settings(local_dev_identity_enabled=True, app_origin="https://host.invalid")
     schema = build_app(Settings(app_env="test")).openapi()
     assert schema["components"]["securitySchemes"]["APIKeyCookie"]["in"] == "cookie"
     route = schema["paths"]["/api/v1/jobs/test"]["post"]

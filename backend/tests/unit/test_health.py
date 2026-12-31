@@ -54,17 +54,8 @@ async def test_readiness_fails_when_authoritative_database_is_unavailable() -> N
     assert response.json()["status"] == "not_ready"
 
 
-def test_production_rejects_development_identity_and_weak_defaults() -> None:
+def test_production_rejects_weak_defaults() -> None:
     hosted_database = "postgresql://service:non-local@db.internal:5432/careerlens"
-    with pytest.raises(ValueError, match="Local development identity"):
-        Settings(
-            _env_file=None,
-            app_env="production",
-            local_dev_identity_enabled=True,
-            database_url=hosted_database,
-            session_secret="a" * 40,
-            cookie_secure=True,
-        )
     with pytest.raises(ValueError, match="session secret"):
         Settings(
             _env_file=None,
@@ -91,7 +82,7 @@ def test_production_rejects_development_identity_and_weak_defaults() -> None:
         {"database_url": "https://example.org/db"},
         {"app_origin": "http://example.org"},
         {"log_level": "DEBUG"},
-        {"oidc_issuer": "https://user@issuer.example", "oidc_client_id": "test"},
+        {"session_secret": "short"},
         {"chat_provider": "openai", "daily_llm_budget": 0},
     ],
 )

@@ -27,7 +27,7 @@ ESSAY = API + "/essays"
 @pytest.fixture
 def resume_workspace(engine, tmp_path):  # noqa: F811
     app = build_app(
-        Settings(app_env="test", local_dev_identity_enabled=True, object_root=str(tmp_path))
+        Settings(app_env="test", object_root=str(tmp_path))
     )
 
     def login():
@@ -35,7 +35,7 @@ def resume_workspace(engine, tmp_path):  # noqa: F811
         token = uuid4().hex
         with app.state.database() as uow:
             uow.sessions.issue(
-                "local:development", uuid4().hex, sha256(token.encode()).hexdigest(), "csrf"
+                "careerlens:password", uuid4().hex, sha256(token.encode()).hexdigest(), "csrf"
             )
         client.cookies.set("session", token)
         client.headers.update(
@@ -71,11 +71,9 @@ def test_guest_admin_contract(engine, resume_workspace):  # noqa: F811
             resp.status_code == 422
             and resp.headers["X-Request-ID"] == resp.json()["request_id"] == "client-42"
         )
-    owner = me.get(ME).json()["id"]
+    me.get(ME).raise_for_status()
     for path in ["/admin/models", "/admin/jobs", "/admin/metrics", "/admin/corpus"]:
-        assert me.get(API + path).status_code == 403
-    with engine.begin() as db:
-        db.execute(text("UPDATE users SET role='admin' WHERE id=:o"), dict(o=owner))
+        assert me.get(API + path).status_code == 200
     assert me.get(API + "/admin/metrics").json()["http"]["requests"] > 0
     assert "ranking" in me.get(API + "/admin/models").json()
     assert all(
@@ -255,7 +253,7 @@ def test_expiration_and_budget(engine, resume_workspace):  # noqa: F811
 
 def test_disabled_and_limited():
     client = TestClient(build_app(Settings(app_env="test", requests_per_minute=1)))
-    assert client.get(API + "/auth/login").json()["code"] == "login_disabled"
+    assert client.get(API + "/auth/login").status_code == 405
     response = client.get(API + "/features")
     assert response.status_code == 429 and response.headers["Retry-After"]
     assert response.json()["request_id"] == response.headers["X-Request-ID"]

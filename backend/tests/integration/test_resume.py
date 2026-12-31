@@ -38,7 +38,7 @@ def engine():
 @pytest.fixture
 def workspace(engine, tmp_path):
     app = build_app(
-        Settings(app_env="test", local_dev_identity_enabled=True, object_root=str(tmp_path))
+        Settings(app_env="test", object_root=str(tmp_path))
     )
 
     def login():
@@ -46,7 +46,7 @@ def workspace(engine, tmp_path):
         token = uuid4().hex
         with app.state.database() as u:
             u.sessions.issue(
-                "local:development", str(uuid4()), sha256(token.encode()).hexdigest(), "csrf"
+                "careerlens:password", str(uuid4()), sha256(token.encode()).hexdigest(), "csrf"
             )
         client.cookies.set("session", token)
         client.headers.update(

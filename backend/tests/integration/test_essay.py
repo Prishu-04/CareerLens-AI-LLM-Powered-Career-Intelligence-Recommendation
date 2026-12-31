@@ -40,7 +40,7 @@ def engine():
 @pytest.fixture
 def users(engine, tmp_path):
     app = build_app(
-        Settings(app_env="test", local_dev_identity_enabled=True, object_root=str(tmp_path))
+        Settings(app_env="test", object_root=str(tmp_path))
     )
 
     def login():
@@ -48,7 +48,7 @@ def users(engine, tmp_path):
         token = uuid4().hex
         with app.state.database() as u:
             u.sessions.issue(
-                "local:development", uuid4().hex, sha256(token.encode()).hexdigest(), "ok"
+                "careerlens:password", uuid4().hex, sha256(token.encode()).hexdigest(), "ok"
             )
         client.cookies.set("session", token)
         client.headers.update(

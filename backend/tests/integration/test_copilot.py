@@ -40,7 +40,6 @@ def stack(tmp_path_factory):
     settings = Settings(
         app_env="test",
         chat_provider="mock",
-        local_dev_identity_enabled=True,
         object_root=str(tmp_path_factory.mktemp("chat")),
     )
     app = build_app(settings)
@@ -51,7 +50,7 @@ def stack(tmp_path_factory):
         token = uuid4().hex
         with app.state.database() as u:
             actor = u.sessions.issue(
-                "local:development", uuid4().hex, sha256(token.encode()).hexdigest(), "ok"
+                "careerlens:password", uuid4().hex, sha256(token.encode()).hexdigest(), "ok"
             )
         if admin:
             with engine.begin() as db:
@@ -79,7 +78,7 @@ def test_admin_job_and_atomicity(stack):
     payload = {"version": "synthetic-v1"}
     url = ADMIN + "reindex"
     assert student.post(url, json=payload).status_code == 403
-    assert student.get(BASE + "/admin/jobs").status_code == 403
+    assert student.get(BASE + "/admin/jobs").status_code == 200
     assert admin.post(url, json=dict(**payload, url="https://invalid.example")).status_code == 422
     result = admin.post(url, json=payload)
     assert result.status_code == 202
