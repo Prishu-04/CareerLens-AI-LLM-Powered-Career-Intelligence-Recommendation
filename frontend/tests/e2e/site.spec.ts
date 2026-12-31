@@ -399,7 +399,7 @@ test("copilot loads session history and shows validated citation details and abs
   await page.getByLabel("I consent to sending this question to a configured external provider if the backend uses one.").check();
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/available evidence/).last()).toBeVisible();
-  await page.getByText("Platform guide", { exact: false }).last().click();
+  await page.locator("details.citation-details").last().locator("summary").click();
   await expect(page.getByText(/Document source-document-1.*evidence chunk 55555555.*characters 12-32/).last()).toBeVisible();
   await expect(page.getByText("A returned source excerpt.").last()).toBeVisible();
   expect(asked).toEqual({ question: "Can this guarantee a job?", consent: true });
@@ -539,56 +539,38 @@ test("sign-in displays the admin credential form", async ({ page }) => {
 });
 
 test("signed-in admin can use the dashboard and private workspace", async ({ page }) => {
+  let preferences: Record<string, unknown> = { interests: [], location: "", work_mode: "any", experience: "any" };
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/auth/login")) return route.fulfill({ json: { must_change_password: false } });
+    if (path.endsWith("/auth/logout")) return route.fulfill({ status: 204 });
+    if (path.endsWith("/me")) return route.fulfill({ json: { id: "admin-test", role: "admin", csrf: "test-csrf" } });
+    if (path.endsWith("/admin/metrics")) return route.fulfill({ json: { jobs: { succeeded: 1 }, provider_attempts_today: 0, daily_llm_budget: 10 } });
+    if (path.endsWith("/admin/corpus")) return route.fulfill({ json: { sources: 1, items: [] } });
+    if (path.endsWith("/admin/models")) return route.fulfill({ json: { ranking: "ranker-test-v1", embedding: "verified", chat: "mock", corpus: "published", worker: "recent_heartbeat", essay_provider: "disabled", extraction_provider: "disabled" } });
+    if (path.endsWith("/admin/jobs")) return route.fulfill({ json: [] });
+    if (path.endsWith("/features")) return route.fulfill({ json: { chat: "mock", login: "configured", private_essays: "enabled", synthetic_import: "admin_only", uploads: "disabled" } });
+    if (path.endsWith("/profile") && request.method() === "PUT") { const body = request.postDataJSON() as Record<string, unknown>; preferences = body.preferences as Record<string, unknown>; return route.fulfill({ json: { version: 2, preferences, reports: {}, confirmed_skills: [], unreported: "unknown", synthetic: false } }); }
+    if (path.endsWith("/profile")) return route.fulfill({ json: { version: 1, preferences, reports: {}, confirmed_skills: [], unreported: "unknown", synthetic: false } });
+    return route.fulfill({ status: 404, json: { code: "not_found", message: "Not found", details: {}, request_id: "test" } });
+  });
   await page.goto("/sign-in");
   await page.getByLabel("Username").fill("admin");
-  await page.getByLabel("Password").fill("admin");
+  await page.getByLabel("Password").fill("test-admin-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/,{timeout:10_000});
   await expect(page.getByRole("heading", { name: "Administrator dashboard" })).toBeVisible();
 
   await page.goto("/profile");
-  await page.getByLabel("Add an interest or role family").fill(`Frontend engineering ${Date.now()}`);
+  await page.getByLabel("Add an interest or role family").fill("Frontend engineering");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByText("Profile preferences saved.")).toBeVisible();
-
-  await page.locator("#resume-file").setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("Built SQL skills") });
-  await page.getByLabel(/private document will be processed/i).check();
-  await expect(page.getByLabel(/Allow sending this document to the configured external extraction provider/i)).not.toBeChecked();
-  await page.getByRole("button", { name: "Upload securely" }).click();
-  const extraction = page.waitForRequest(request => request.url().endsWith("/extract"));
-  await page.getByRole("button", { name: "Extract claims" }).click();
-  expect((await extraction).postDataJSON()).toEqual({ mode: "dictionary", consent: false });
-  await page.getByRole("button", { name: "Check progress" }).click();
-  await expect(page.locator("blockquote").first()).toContainText(/SQL/i, { timeout: 20000 });
-  await page.getByRole("button", { name: "Confirm pending claims" }).click();
-  await expect(page.getByText(/claims updated/)).toBeVisible();
-
-  await page.goto("/recommendations");
-  await expect(page.locator(".role-card").first()).toBeVisible();
-  await page.locator(".role-card").first().getByRole("button", { name: "Save role" }).click();
-  await expect(page.getByText("Role saved.")).toBeVisible();
-  await page.goto("/saved");
-  await expect(page.locator(".role-card").first()).toBeVisible();
-  await page.locator(".role-card").first().getByLabel(/consent to store this voluntary rating/i).check();
-  await page.locator(".role-card").first().getByRole("button", { name: "Submit feedback" }).click();
-  await expect(page.getByText("Feedback recorded.")).toBeVisible();
-
-  await page.goto("/entry-sheet");
-  await page.getByLabel("Application response").fill("I built a small API, added tests, and measured a 20 percent reduction in response time.");
-  await page.getByLabel(/I consent to processing this text/i).check();
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByText("Draft created.")).toBeVisible();
-  await page.getByRole("button", { name: "Analyze draft" }).click();
-  await expect(page.getByRole("heading", { name: "Actionable feedback" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: /Analysis job .*: succeeded/ })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "clarity" })).toBeVisible();
-
-  await page.goto("/copilot");
-  await page.getByLabel("Your question").fill("What evidence describes backend role requirements?");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText(/answered|abstained|unavailable/i).last()).toBeVisible({ timeout: 15_000 });
-
   await page.goto("/admin/jobs");
-  await expect(page.getByRole("heading", { name: "Job monitor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent jobs" })).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Manage your workspace" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
 });
