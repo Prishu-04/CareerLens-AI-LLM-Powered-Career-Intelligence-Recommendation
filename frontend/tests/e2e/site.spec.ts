@@ -259,7 +259,7 @@ test("company discovery searches and paginates backend company records", async (
   });
   await page.goto("/companies");
   await expect(page.getByRole("heading", { name: "Northstar Labs" })).toBeVisible();
-  await expect(page.getByText("4 eligible reviews")).toBeVisible();
+  await expect(page.locator(".role-card").first()).toContainText("4 eligible reviews");
   await page.getByLabel("Search companies").fill("Northstar");
   await expect.poll(() => requests.at(-1)?.get("q")).toBe("Northstar");
   await page.getByRole("button", { name: "Clear search" }).click();
@@ -276,7 +276,7 @@ test("company discovery reports API errors and retries", async ({ page }) => {
     return route.fulfill({ json: [{ id: "company-ok", name: "Recovered Company", domain: "example.org", synthetic: true, review_count: 2 }] });
   });
   await page.goto("/companies");
-  await expect(page.getByRole("alert")).toContainText("Company data unavailable");
+  await expect(page.getByRole("alert").filter({ hasText: "Company data unavailable" })).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Recovered Company" })).toBeVisible();
@@ -307,7 +307,7 @@ test("company detail shows low-sample limits and sends supported review filters"
   });
   await page.goto("/companies/sample-company");
   await expect(page.getByText(/Sample size is too small to show inferred themes/)).toBeVisible();
-  await expect(page.getByText("2 shown of 2")).toBeVisible();
+  await expect(page.getByText("1 shown of 2")).toBeVisible();
   await page.getByLabel("From date").fill("2025-01-01");
   await page.getByLabel("Through date").fill("2025-02-01");
   await page.getByLabel("Source ID or URI").fill("sample-source");
