@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["development", "test", "production"] = "development"
+    vercel: bool = False
     staging_database_host: str = ""
     log_level: str = "INFO"
     database_url: str = "postgresql://careerlens:local-dev-only@127.0.0.1:5432/careerlens"
@@ -27,6 +28,7 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr("")
     app_origin: str = "http://localhost:8000"
     object_root: str = "artifacts/private"
+    cron_secret: SecretStr = SecretStr("")
     retention_days: int = Field(default=7, ge=1, le=90)
     daily_llm_budget: int = Field(default=100, ge=0, le=100000)
     user_daily_llm_budget: int = Field(default=10, ge=0, le=10000)
@@ -86,6 +88,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires a session secret of at least 32 characters")
             if not self.cookie_secure:
                 raise ValueError("Production requires secure cookies")
+            if self.vercel and len(self.cron_secret.get_secret_value()) < 32:
+                raise ValueError("Vercel production requires a cron secret of at least 32 characters")
             if self.log_level.upper() not in {"INFO", "WARNING", "ERROR", "CRITICAL"}:
                 raise ValueError("Unsafe production log level")
             if self.chat_provider == "openai" and not (

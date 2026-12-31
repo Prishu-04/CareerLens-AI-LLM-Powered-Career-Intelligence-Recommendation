@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "/api/index.py" },
+    { "source": "/health/ready", "destination": "/api/index.py" },
+    { "source": "/internal/worker-tick", "destination": "/api/index.py" },
+    { "source": "/openapi.json", "destination": "/api/index.py" }
+  ],
+  "crons": [
+    {
+      "path": "/internal/worker-tick",
+      "schedule": "* * * * *"
+    }
+  ]
+}

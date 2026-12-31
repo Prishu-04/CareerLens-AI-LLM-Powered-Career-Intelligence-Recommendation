@@ -36,6 +36,36 @@ class LocalObjects:
         self._path(owner, key).unlink(missing_ok=True)
 
 
+class VercelBlobObjects:
+    """Private, owner-scoped objects stored in Vercel Blob."""
+
+    def put(self, owner: UUID, data: bytes) -> UUID:
+        from vercel.blob.sync import put_blob
+
+        key = uuid4()
+        put_blob(
+            self._pathname(owner, key),
+            data,
+            access="private",
+            content_type="application/octet-stream",
+        )
+        return key
+
+    def read(self, owner: UUID, key: UUID) -> bytes:
+        from vercel.blob.sync import get_blob
+
+        return get_blob(self._pathname(owner, key), access="private").body
+
+    def delete(self, owner: UUID, key: UUID) -> None:
+        from vercel.blob.sync import delete_blob
+
+        delete_blob(self._pathname(owner, key))
+
+    @staticmethod
+    def _pathname(owner: UUID, key: UUID) -> str:
+        return f"private/{UUID(str(owner)).hex}/{UUID(str(key)).hex}"
+
+
 class RedisPublicCache:
     def __init__(self, url: str):
         self.client = Redis.from_url(url, socket_timeout=1, socket_connect_timeout=1)

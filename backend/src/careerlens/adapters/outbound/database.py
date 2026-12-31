@@ -11,9 +11,10 @@ from .queue import JobRepository
 
 
 def engine_for(url: str) -> Engine:
-    return create_engine(
-        make_url(url).set(drivername="postgresql+psycopg"), hide_parameters=True, pool_pre_ping=True
-    )
+    options: dict[str, object] = {"hide_parameters": True, "pool_pre_ping": True}
+    if __import__("os").environ.get("VERCEL") == "1":
+        options.update(pool_size=1, max_overflow=0, pool_timeout=5, pool_recycle=300)
+    return create_engine(make_url(url).set(drivername="postgresql+psycopg"), **options)
 
 
 class SessionRepository:
