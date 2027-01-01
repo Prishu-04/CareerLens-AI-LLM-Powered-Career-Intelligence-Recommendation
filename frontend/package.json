@@ -7,6 +7,8 @@
   },
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
+    "prebuild": "node onet/stage.cjs",
+    "predev": "node onet/stage.cjs",
     "build": "next build",
     "start": "node .next/standalone/server.js",
     "lint": "eslint .",

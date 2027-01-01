@@ -25,6 +25,8 @@ npm-debug.log*
 
 # Local data and generated artifacts
 artifacts/
+/frontend/public/occupations-data/
+!/frontend/onet/*.gz
 mlruns/
 *.log
 

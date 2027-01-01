@@ -51,37 +51,53 @@ async function boundedBody(request: Request, limit: number) {
 async function forward(request: Request, context: Context) {
   const { path } = await context.params;
   const clean = path.join("/");
-  if (path.some((part) => part === "." || part === ".." || part.includes("\\")) || !allowed.some(([method, pattern]) => method === request.method && pattern.test(clean))) {
+  if (path.some((part) => part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part)) || !allowed.some(([method, pattern]) => method === request.method && pattern.test(clean))) {
     return NextResponse.json({ code: "not_found", message: "Route unavailable.", request_id: crypto.randomUUID(), details: {} }, { status: 404 });
   }
-  const base = process.env.CAREERLENS_API_INTERNAL_URL ?? "http://127.0.0.1:8000";
+  const hosted = process.env.VERCEL === '1';
+  const configured = process.env.CAREERLENS_API_INTERNAL_URL ?? (hosted ? '' : 'http://127.0.0.1:8000');
   const incoming = new URL(request.url);
   const headers = new Headers();
-  for (const name of ["accept", "content-type", "cookie", "origin", "x-csrf-token", "x-deletion-token", "x-request-id", "idempotency-key"]) {
+  for (const name of ["accept", "content-type", "origin", "x-csrf-token", "x-deletion-token", "idempotency-key"]) {
     const value = request.headers.get(name); if (value) headers.set(name, value);
   }
-  if (!headers.has("x-request-id")) headers.set("x-request-id", crypto.randomUUID());
+  const supplied = request.headers.get('x-request-id') ?? '';
+  const id = /^[A-Za-z0-9._-]{1,64}$/.test(supplied) ? supplied : crypto.randomUUID();
+  headers.set('x-request-id', id);
+  const session = hosted ? /^__Host-session=/ : /^(?:__Host-)?session=/;
+  const cookies = (request.headers.get('cookie') ?? '').split(';').map(s => s.trim()).filter(s => session.test(s));
+  if (cookies.length && clean !== 'health/ready') headers.set('cookie', cookies.join('; '));
+  const responseHeaders = {'x-request-id': id, 'cache-control': 'no-store'};
+  const unavailable = (timeout = false) => NextResponse.json({code: timeout ? 'api_timeout' : 'api_unavailable', message: 'The API could not be reached.', request_id: id, details: {}}, {status: timeout ? 504 : 503, headers: responseHeaders});
   try {
+    const base = new URL(configured);
+    if (base.username || base.password || base.pathname !== '/' || base.search || base.hash ||
+        (base.protocol !== 'https:' && (hosted || base.protocol !== 'http:')) || base.origin === incoming.origin) return unavailable();
     const upstreamPath = clean === "health/ready" ? "/health/ready" : `/api/v1/${clean}`;
     const body = await boundedBody(request, clean === "uploads" ? 6 * 1024 * 1024 : 1024 * 1024);
     if (body === null) return NextResponse.json({ code: "payload_too_large", message: "Request exceeds the size limit.", request_id: crypto.randomUUID(), details: {} }, { status: 413 });
-    const upstream = await fetch(`${base}${upstreamPath}${incoming.search}`, {
+    const upstream = await fetch(new URL(upstreamPath + incoming.search, base), {
       method: request.method, headers, body,
-      cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000),
+      cache: 'no-store', redirect: 'manual', signal: AbortSignal.any([request.signal, AbortSignal.timeout(clean === 'health/ready' ? 12000 : 30000)]),
     });
-    const out = new Headers();
-    for (const name of ["content-type", "cache-control", "retry-after", "x-request-id", "location"]) {
+    if (upstream.status >= 300 && upstream.status < 400) return unavailable();
+    if (clean === 'health/ready') {
+      const { checks } = await upstream.json();
+      if (typeof checks?.database !== 'boolean' || typeof checks.cache !== 'boolean') return unavailable();
+      const ready = upstream.ok && checks.database;
+      return NextResponse.json({status: ready ? 'ready' : 'not_ready', checks: {database: checks.database, cache: checks.cache}, request_id: id}, {status: ready ? 200 : 503, headers: responseHeaders});
+    }
+    if (upstream.status !== 204 && !upstream.headers.get('content-type')?.startsWith('application/json')) return unavailable();
+    const out = new Headers(responseHeaders);
+    for (const name of ["content-type", "retry-after"]) {
       const value = upstream.headers.get(name); if (value) out.set(name, value);
     }
-    for (const cookie of upstream.headers.getSetCookie?.() ?? []) out.append("set-cookie", cookie);
-    const location = out.get("location");
-    if (location) {
-      try { const target = new URL(location, base); if (target.origin === new URL(base).origin) out.set("location", target.pathname === "/api/v1/me" ? "/dashboard" : `${target.pathname}${target.search}${target.hash}`); }
-      catch { out.delete("location"); }
+    for (const cookie of upstream.headers.getSetCookie()) {
+      if (session.test(cookie) && !/;\s*domain=/i.test(cookie)) out.append('set-cookie', cookie);
     }
     return new Response(upstream.body, { status: upstream.status, headers: out });
-  } catch {
-    return NextResponse.json({ code: "api_unavailable", message: "The API could not be reached.", request_id: headers.get("x-request-id"), details: {} }, { status: 503 });
+  } catch (error) {
+    return unavailable(error instanceof Error && error.name === 'TimeoutError');
   }
 }
 export const GET = forward; export const POST = forward; export const PUT = forward; export const DELETE = forward; export const PATCH = forward;

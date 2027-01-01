@@ -7,6 +7,7 @@
 !app/**
 !lib/**
 !public/**
+!onet/**
 **/.git
 **/.npmrc
 *.log

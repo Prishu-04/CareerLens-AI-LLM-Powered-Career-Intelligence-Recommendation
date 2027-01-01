@@ -53,7 +53,10 @@ export default function Occupations() {
         setRatings(parsed.data);
         setRatingsStatus(`${parsed.data.length.toLocaleString()} source-derived O*NET® importance ratings loaded.`);
       } catch {
-        if (!controller.signal.aborted) setStatus("The real dataset is unavailable. For local use, run make occupations and restart the web service.");
+        if (!controller.signal.aborted) {
+          setStatus("The real dataset is unavailable. Please reload to retry.");
+          setRatingsStatus("Ratings could not be loaded.");
+        }
       }
     }
     void load();
@@ -95,8 +98,8 @@ export default function Occupations() {
       </div> : <p>No results. Try a shorter title or clear your search.</p>}
     </>}
     <section className="section" aria-labelledby="source-ratings-title">
-      <div className="section-heading"><div><p className="eyebrow">Original O*NET® records</p><h2 id="source-ratings-title">Browse all importance ratings</h2></div><a className="button button-small" href="/occupations-data/ratings.csv" download>Download full CSV</a></div>
-      <p>These are the 100,917 nonsuppressed importance ratings from O*NET® 31.1 across abilities, essential skills, transferable skills, and knowledge. They are real occupational survey and analyst estimates, not generated examples, job postings, or individual skill claims. The evaluation partition is added by CareerLens.</p>
+      <div className="section-heading"><div><p className="eyebrow">Original O*NET® records</p><h2 id="source-ratings-title">Browse all importance ratings</h2></div>{ratings.length > 0 && <a className="button button-small" href="/occupations-data/ratings.csv" download>Download full CSV</a>}</div>
+      <p>O*NET® 31.1 reports nonsuppressed importance ratings across abilities, essential skills, transferable skills, and knowledge. These estimates describe US occupations. CareerLens added the evaluation partition.</p>
       <p role="status">{ratingsStatus}</p>
       {ratings.length > 0 && <>
         <div className="form-grid section">

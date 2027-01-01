@@ -4,7 +4,82 @@
 
 The anonymous demo fails before the first stage. The production API answers requests, but its database check fails and SQL-backed requests return 503. The occupational data fails separately because the two public file paths serve HTML. Student registration is absent. The evidence below identifies the failing boundaries. It does not establish the underlying PostgreSQL error or authorize repairs.
 
-## Revision and scope
+## Latest Phase 1 verification · 06:41–06:43 UTC on 2027-01-01
+
+**COMPLETE for the audit. Release blocked.** `main` tracked `origin/main` at `b3086c8b6544a313a9481c5874ed55bf6a3581ee`. The pre-existing working change to this report was retained. This pass updated the report and `scripts/audit-public.cjs` only. The diagnostic now accepts `--compose`, captures MIME types and waits for a visible dataset result or failure. No change to runtime code, infrastructure, data or contracts. No ADR, commit, push or deployment. Earlier sections below retain the chronology of the initial outage, recovery and previous test runs.
+
+The anonymous visitor opens Next.js, which requests public data through FastAPI for ranking and discovery and fetches O*NET files independently. Both production aliases stayed on the same READY deployments across the browser run. Web `dpl_7wQJmoPLxwvxaPz8dXxHhhVePTgb` matched HEAD and API `dpl_GteZNmKvDJivbJTQHYYcSpgkiVBA` matched `d4ba2d0`. The production names and runtime defaults matched the inventory below. `git diff d4ba2d0 HEAD -- backend/src/careerlens/adapters/outbound/database.py` showed only formatting. The composition change reordered an import. Neither explains a different connection policy. Both versions wire administrator login. The removed identity adapter was not wired into this deployment.
+
+### Latest symptom table
+
+Times are browser observations in UTC. IDs belong to the response named in each row. Static local responses supplied no ID.
+
+| Surface | Local Compose | Public alias |
+|---|---|---|
+| Home readiness | 06:42:11.983 200 both true `04466b6e-d37e-42fb-80af-ccdfb091015a` | 06:41:39.203 503 database false, cache true `df85b2aa-aaa7-4efa-87a0-d12976dbc569` |
+| Demo dashboard | 06:42:12.907 200 `62e29d6b-8dee-4e23-b9c7-f5e635d83882` | 06:41:41.482 503 `database_unavailable` `b5cd666f-21fa-4b6d-bee4-8f42eef3453e` |
+| Demo recommendations | 06:42:12.996 200 six results `6f362a61-a43c-4840-a4d7-79a4fc2d81dc` | 06:41:42.366 503 `07184fa5-24e1-4df9-a1f5-28ff6c16794a`, repeated 06:42:28.769 `64fae1ab-e475-402c-a98f-7109d4e0fa35` with “Storage request failed” |
+| Roles | 06:42:13.708 search rendered. List via gap page 06:42:19.209 200 `52f85876-b8aa-48c9-b0e8-b442816aa55d` | 06:41:44.507 503 `a58dffc1-d308-45cf-b06f-eaf39469bdfa`, repeated 06:42:31.244 `849eae23-ec8c-4705-88dc-a667275c02cb` with `database_unavailable` |
+| Occupations | CSV 06:42:14.865 and JSON 06:42:14.870 both 200 with correct types. 910 occupations and 100,917 ratings rendered | CSV 06:41:46.567 `bom1::iad1::zkzcn-1798785705975-73d19e04a9ea` and JSON 06:41:46.572 `bom1::iad1::2b25c-1798785705975-aa13f418ea68` both 200 `text/html`. Same failure at 06:42:34.445–446. Both rounds displayed “real dataset is unavailable” |
+| Methodology | 06:42:16.006 200, heading present | 06:41:46.989 200 `bom1::iad1::sf5lq-1798785706387-02cb43b5e2a1`, same heading |
+| Health | Proxy 06:42:16.870 200 `c0eab4e6-1c97-46fe-a847-db1ecbfba2b0` | Direct live 06:42:09.316 200 `f6726034-85e4-49fc-a8d4-feb75c439e08`, ready 06:42:10.125 503 `d67b061d-f257-4411-8494-1cca0e0563dd`, proxy 06:42:35.155 503 `79cdc7f2-5b64-4b23-8de0-2657c7080143` |
+
+Vercel `get_runtime_errors` returned no errors for either project over 15 minutes. `get_runtime_logs` for production over three minutes returned no web rows and matched API 503s for initial ranking (159.72 ms), roles (11.79 ms), direct readiness (45.59 ms) and repeat ranking (33.8 ms). The direct roles request at 06:42:11.117 returned 503 `211c4ca2-fc7c-4e83-b7fd-db33677617fb` in 14.49 ms inside FastAPI. No specific database exception or SQLSTATE surfaced. Persistent in this sample. The database operator should correlate these UTC times with connection and query logs using the read-only checks in the repair plan. Neither a proxy timeout nor a Blob read explains these particular responses.
+
+`/api/v1/features` at 06:41:49.921 returned 200 `59784779-28d8-4414-a67a-d409f0866095` with uploads, private essays and chat disabled. Local 06:42:17.504 returned 200 `a1ee1478-e884-4797-9a63-964cf5f2f964` with the first two enabled and mock chat. `adapters/inbound/api/v1/student.py:175–191` explicitly disables uploads and private essays in production. Its login flag alone cannot establish student access. Database recovery alone will leave these restrictions intact.
+
+### Commands and evidence gates for this pass
+
+- `git status --short --branch`, `git log -1 --format='%H %s'`, `docker compose ps -a --format '{{.Service}} {{.State}} {{.Health}}'` and read-only SQL using the command below confirmed five healthy services, `010_admin_auth`, vector 0.8.0, 300 roles, 300 embeddings and a recent worker heartbeat.
+- `node --check scripts/audit-public.cjs` passed. `node scripts/audit-public.cjs --compose | Out-File -Encoding utf8 "$env:TEMP/opencode/cl-phase1-repeat.log"` recorded the observations above in Chromium 161.0.8219.4. The script reports failures as data. Its exit code does not certify hosted health.
+- In `backend`, `& "$env:TEMP/opencode/cl-phase1-venv/Scripts/python.exe" -m pytest tests/unit tests/architecture -q --tb=no` passed 94 in 13.05 s. `npm run typecheck --prefix frontend` and `npm run lint --prefix frontend` passed. The in-memory OpenAPI and temporary TypeScript regeneration commands below matched 55 paths and the checked-in declarations. `git diff --check` passed with Windows line-ending warnings. The earlier exclusions for full build, E2E, integration, provider and load tests still apply.
+- Historical performance evidence also includes four `backend/evaluation/phase10-benchmark-20261225T*.json` files. The `122818Z` artifact reports 20 readiness samples, median 28.37 ms and nearest-rank p95 122.85 ms. It excludes production conditions, cold process starts, authenticated async job latency and live LLM measurements. No benchmark was rerun or used to award points.
+
+The five Phase 1 acceptance checks below remain satisfied. The hosted SQL diagnosis, release gates and approvals remain open. **Stop before Phase 2.**
+
+## Earlier Phase 1 verification after local recovery
+
+**Status — COMPLETE for Phase 1. Hosted release remains blocked.** This section supersedes the earlier local outage observations and the local column of the historical module matrix below. All times are UTC on 2027-01-01. The full 463-line improvement pack matched the Downloads copy. The checkout on `main` began this repeat audit at `b53cbf8806569f24df781d1d89ed30a43dd01e69` with only this existing report untracked. During the checks, `main` and `origin/main` advanced to `b3086c8b6544a313a9481c5874ed55bf6a3581ee` with only the report added. The web alias changed from `dpl_E5fv6wJiQJkFwcgAagZeBjx65CCJ` to `dpl_7wQJmoPLxwvxaPz8dXxHhhVePTgb` between metadata reads. Browser observations are for the public alias. The exact switch time is unknown. The API stayed at `dpl_GteZNmKvDJivbJTQHYYcSpgkiVBA` (`d4ba2d0`). No commit, push or deployment command was issued during this recheck. Only this report was edited. No ADR or product change was needed.
+
+### Fresh anonymous browser comparison
+
+Chromium 161.0.8219.4 used separate contexts for `http://localhost:3000`, `https://careerlens-web-weld.vercel.app` and `https://careerlens-api-phi.vercel.app`. The first two columns below refer to the web origins. Document GETs returned 200. Local HTML and static responses had no request ID. IDs below identify the data requests unless marked as documents. The earlier evidence table retains the initial samples.
+
+| Surface | Local Compose observation | Hosted observation and request ID |
+|---|---|---|
+| Home | 06:36:43.718 readiness 200, both true, `d276af06-bf90-4bd6-886e-ebebff1be2e3` | 06:36:58.006 readiness 503, database false and cache true, `76fadc37-2af3-441d-a827-a2cf52ffe461`. API and catalog unavailable |
+| Demo | 06:36:44.786 ranking 200, six results, null fallback, `cba3f4f6-1de7-410a-95f6-a3d773d4052e` | 06:37:01.360 dashboard 503 `4557ee5d-5641-4385-935c-cb491391f353`, 06:37:01.845 profile 200 `3a586f75-a2b9-40bd-8703-19e39e1c296c`, 06:37:01.846 ranking 503 `afa97827-a780-4c9e-a035-3ad7f0fb1106`. Storage request failed |
+| Roles | Search rendered. Explicit 06:37:43.104 list GET returned 30 rows, 200 `0a6019c8-2b17-4c16-a962-9d1c23fa65e3` | 06:37:03.733 list 503 `database_unavailable`, `1de804fe-168a-4f99-9912-0bd1b7480042` |
+| Occupations | 06:36:46.601 CSV and JSON had correct types, 910 occupations and 100,917 ratings rendered | 06:37:05.210 CSV `bom1::iad1::czhq6-1798785424607-625dde52b5e7` and 06:37:05.318 JSON `bom1::iad1::fbn89-1798785424607-c4a65d807c0b` both 200 HTML. Unavailable message confirmed by waiting for the actual page state |
+| Methodology | 06:36:47.468 heading rendered | 06:37:06.113 heading rendered, document `bom1::iad1::zkzcn-1798785425483-691a5f46318d` |
+| Public health | 06:36:48.366 proxy 200 `bd8a53c8-40fb-4615-b4ee-8d348c461f9b` | 06:37:08.077 proxy 503 `36462c9f-c825-4c22-a597-936cc0529086`. Direct API 06:37:22.080 live 200 `8ebe1903-6caf-4b3e-8214-5e8df7c27a88`, 06:37:22.848 ready 503 `0e070274-4a94-442d-b9e3-b1e9080cdb2c`, 06:37:23.572 roles 503 `7403efa1-fb4a-416f-b94b-d54cbec1a2cf` |
+| Student access | 06:36:53.350 admin form only | 06:37:20.178 admin form only, document `bom1::iad1::k4dpk-1798785439555-dc291c52cff4` |
+
+**Failure attribution.** Vercel production `get_runtime_logs` over eight minutes matched the home readiness, demo dashboard, ranking, roles, direct readiness and direct roles IDs above to 503s in 22.82, 174.8, 8.8, 7.75, 38.89 and 8.23 ms respectively inside FastAPI. `get_runtime_errors` alone returned no errors over 15 minutes. The repeat failures persisted after local recovery. There was no SQLSTATE or specific PostgreSQL exception in the inspected logs. The exact managed database fault requires approved database-side diagnostics. The healthy local system does not establish which hosted connection, permission or migration check failed. Project metadata and production variable names were rechecked without decryption and matched the inventory below.
+
+### Updated eight-module verification
+
+| Module | Local test and remaining gap | Hosted endpoint evidence |
+|---|---|---|
+| Ranking | Six cards in Compose and six results in the separate Next build. No new quality measurement | POST 503 above |
+| Resume | Unit checks passed. Local features allow uploads. No private upload performed | 06:37:09.347 `/features` 200 `54a49ff8-ee2a-49f3-b564-8affdd6ad685` reports uploads, private essays and chat disabled |
+| Gap | 06:36:50.831 demo gap 200 `6c29b00a-eb8e-4cd8-9daa-3efe2dd0721d`, matched skills visible | 06:37:13.364 prerequisite roles 503 `2fb620ed-3ae2-44be-bd6d-7bcb40e6d48b` |
+| Entry sheet | 06:36:49.868 demo essays 200 `914258aa-9d27-4b9f-9d6b-17f057a90fbc`, five rubric keys but no analysis displayed | 06:37:11.021 demo essays 200 `b97cfa69-b37e-42bc-9101-0390eee6bf59`, same mismatch |
+| Review | 06:37:43.052 first synthetic company's insights 200, count 20, `507614f9-b3fc-4e6a-90c3-d61048aa0409` | 06:37:16.670 company list 503 `69637ca1-7bda-44d2-8fac-21f412ecae19` |
+| Comparison | 06:37:43.087 same-origin GET for two returned company IDs gave two results, 200 `fac9efa8-7c39-419b-ae72-6ad5546c844a`. API check only | 06:37:18.577 company list 503 `bf3fc9ba-ec58-409c-b997-82f67073639f` |
+| Copilot | Mock only. 06:38:25.217 abstention 200 `325e237c-f782-4517-a48f-f8714ae41621` and 06:38:25.263 answered 200 `a8c55ac5-484c-41d7-aed6-2c18f368db78`, one citation. No semantic support judgment | Disabled per features. No hosted generation |
+| Dashboard | 06:36:44.654 synthetic 200 `e8b8b52e-2ab5-4224-a6fb-7f63f043615b`, 06:37:43.114 guest `/me` 401 `64885836-7b4f-4a7d-a77a-31106093be8a`. Private flow untested | Synthetic 503 above. Prior `/me` 401 |
+
+**Image parity matters.** Compose web rendered six cards but had zero buttons named `Next` on `/demo`. The API container's `composition.py`, `config.py` and `adapters/outbound/database.py` matched `d4ba2d0`, differing from HEAD after newline normalization. The readiness and access files matched HEAD. This is a partial source comparison, not a full image digest. The separately launched existing `.next` build on 32817 reached stages 1–6 with the local API, and displayed the restart control. Its first run finished before both chat responses were captured. A second run waited for the result and confirmed the mock responses and one citation above. That build's precise source commit is unverified. No claim of clean-build parity, live inference or complete guest workflow follows.
+
+### Repeat verification record
+
+- `git status --short --branch`, `git rev-parse HEAD`, `git show -1 --stat --format='%H %s'`, `docker compose ps -a --format '{{.Service}} {{.State}} {{.Health}}'` showed five healthy containers. Read-only `docker compose exec -T postgres sh -c 'psql -X -U $POSTGRES_USER -d $POSTGRES_DB'` confirmed `010_admin_auth`, vector 0.8.0, 300 roles, 300 embeddings of 384 dimensions and recent worker heartbeat. `docker compose exec -T api cat /app/src/careerlens/<file>` compared with `git show <revision>:backend/src/careerlens/<file>` in memory.
+- From `backend`, `& "$env:TEMP/opencode/cl-phase1-venv/Scripts/python.exe" -m pytest tests/unit tests/architecture -q --tb=no` passed 94 in 14.98 s. The in-memory OpenAPI comparison below again matched all 55 paths. `npm run typecheck --prefix frontend` and `npm run lint --prefix frontend` passed. Counts are reruns, not additional cases.
+- Browser recheck used inline Playwright via PowerShell here-strings piped to `node -` from the root, following the response collection in `scripts/audit-public.cjs` with Compose on 3000, fresh contexts, no API stubs and an explicit occupations text wait. For the supplemental guided test, `node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 32817` ran from `frontend` against local port 8000 and stopped afterward. Only local mock chat processed the two built-in synthetic questions. No external inference, service changes, release or Phase 2 work.
+- The acceptance checklist below still applies. For the next authorized repair, establish checkout-to-container parity on isolated local data before attributing differences to hosting. Keep the healthy Compose volume intact. The hosted database and static publication checks remain the first release blockers.
+
+## Original audit — revision and scope
 
 - Initial `git status --short --branch` and `git rev-parse HEAD` showed `main` tracking `origin/main` at `85d0d1b89ec89ce21c43ed0114cf7c19a5fab755`. Only the supplied `CareerLens_AI_10_Phase_Improvement_Prompts.md` was untracked. The controlling instructions are lines 53–144 and 395–440 of that pack. Earlier build and frontend phases are historical.
 - During observation both refs advanced to `b53cbf8806569f24df781d1d89ed30a43dd01e69`. `git diff --name-only 85d0d1b HEAD` showed just the prompt pack and `scripts/audit-public.cjs`. The Vercel frontend alias also moved. No commit, push, deployment, secret change, service provisioning, database write or paid inference command was issued by the auditor. Check any concurrent Git automation before edits to a deployment branch.
